@@ -1,0 +1,40 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m scripts.prepare_data
+    deps:
+    - path: data/raw/StudentPerformanceFactors.csv
+      hash: md5
+      md5: b4a4c6ce906010dc03956046fa8de891
+      size: 641949
+    - path: scripts/prepare_data.py
+      hash: md5
+      md5: 8362937213d2e64f427e226443051285
+      size: 2227
+    - path: src/preprocessing.py
+      hash: md5
+      md5: 514296e252fd4cc1f337fc3b2478e5b0
+      size: 2200
+    params:
+      params.yaml:
+        data:
+          raw_path: data/raw/StudentPerformanceFactors.csv
+          output_dir: data/processed
+          target: Exam_Score
+          missing_category: Unknown
+          validation_size: 0.1
+          test_size: 0.1
+          random_state: 42
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 1230d9152ece4c830ee70fdd1a1f1613
+      size: 64619
+    - path: data/processed/train.csv
+      hash: md5
+      md5: d4af6124dfd1b9c9acfd704ce529b210
+      size: 514881
+    - path: data/processed/validation.csv
+      hash: md5
+      md5: 1d8d6292a3357edb65b79622fed150fe
+      size: 64758

@@ -4,34 +4,41 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 
-DATASETS = {
-    "Real Mathematics": ROOT / "data/raw/real/student-mat.csv",
-    "Real Portuguese": ROOT / "data/raw/real/student-por.csv",
-    "Synthetic": ROOT / "data/synthetic/synthetic_students.csv",
-}
+DATA_PATH = ROOT / "data/raw/StudentPerformanceFactors.csv"
 
-for name, path in DATASETS.items():
-    df = pd.read_csv(path, sep=";")
+df = pd.read_csv(DATA_PATH)
 
-    print("\n" + "=" * 50)
-    print(name)
-    print("=" * 50)
+print("\n=== DATASET SHAPE ===")
+print(df.shape)
 
-    print(f"Number of students: {len(df)}")
-    print(f"Number of columns: {len(df.columns)}")
-    print(f"Missing values: {df.isna().sum().sum()}")
-    print(f"Duplicate rows: {df.duplicated().sum()}")
+print("\n=== FIRST FIVE ROWS ===")
+print(df.head())
 
-    print("\nFinal grade statistics:")
-    print(df["G3"].describe())
+print("\n=== DATA TYPES ===")
+print(df.dtypes)
 
-    print("\nPass/Fail distribution:")
-    print(
-        df["G3"]
-        .ge(10)
-        .map({True: "Pass", False: "Fail"})
-        .value_counts()
-    )
+print("\n=== MISSING VALUES ===")
+print(df.isna().sum())
 
-    print("\nColumns:")
-    print(df.columns.tolist())
+print("\n=== DUPLICATE ROWS ===")
+print(df.duplicated().sum())
+
+print("\n=== NUMERICAL STATISTICS ===")
+print(df.describe().T)
+
+print("\n=== CATEGORICAL VALUES ===")
+for col in df.select_dtypes(exclude="number").columns:
+    print(f"\n{col}:")
+    print(df[col].value_counts(dropna=False))
+
+print("\n=== TARGET STATISTICS ===")
+print(df["Exam_Score"].describe())
+
+print("\n=== TARGET DISTRIBUTION ===")
+print(df["Exam_Score"].value_counts().sort_index())
+
+print("\n=== NUMERICAL CORRELATIONS ===")
+print(
+    df.corr(numeric_only=True)["Exam_Score"]
+    .sort_values(ascending=False)
+)
