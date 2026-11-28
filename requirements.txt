@@ -1,0 +1,23 @@
+
+# Data processing
+numpy
+pandas
+
+# Machine learning
+scikit-learn
+lightgbm
+joblib
+
+# Visualization
+matplotlib
+seaborn
+
+# MLOps
+mlflow
+dvc
+
+# Configuration
+pyyaml
+
+# Testing
+pytest
