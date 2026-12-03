@@ -15,7 +15,7 @@ def build_pipeline(model):
     )
     
     return Pipeline([
-        ("preprocesser",preprocessor),("model",model)
+        ("preprocessor",preprocessor),("model",model)
     ])
     
     
