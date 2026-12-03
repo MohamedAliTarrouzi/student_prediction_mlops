@@ -1,7 +1,7 @@
 
 # Data processing
-numpy
-pandas
+numpy==1.26.4
+pandas==2.3.3
 
 # Machine learning
 scikit-learn
@@ -21,3 +21,5 @@ pyyaml
 
 # Testing
 pytest
+
+h2o==3.46.0.12
