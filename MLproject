@@ -1,0 +1,12 @@
+name: student_performance_mlops
+
+python_env: python_env.yaml
+
+entry_points:
+  main:
+    parameters:
+      gate_profile:
+        type: string
+        default: standard
+
+    command: "python -m scripts.run_project --gate-profile {gate_profile}"
