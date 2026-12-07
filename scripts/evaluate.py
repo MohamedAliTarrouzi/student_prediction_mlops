@@ -41,7 +41,7 @@ def main():
         exist_ok=True
     )
 
-    with metrics_path.open("w", encoding="utf-8") as file:
+    with metrics_path.open("w", encoding="utf-8", newline="\n") as file:
         json.dump(
             metrics,
             file,

@@ -62,16 +62,19 @@ def main():
     train.to_csv(
         output_dir / "train.csv",
         index=False,
+        lineterminator="\n",
     )
 
     validation.to_csv(
         output_dir / "validation.csv",
         index=False,
+        lineterminator="\n",
     )
 
     test.to_csv(
         output_dir / "test.csv",
         index=False,
+        lineterminator="\n",
     )
 
     print("\n=== DATA PREPARATION COMPLETED ===")
