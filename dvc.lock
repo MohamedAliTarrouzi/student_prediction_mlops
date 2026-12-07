@@ -38,3 +38,74 @@ stages:
       hash: md5
       md5: 1d8d6292a3357edb65b79622fed150fe
       size: 64758
+  train:
+    cmd: python -m scripts.train_candidate
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: d4af6124dfd1b9c9acfd704ce529b210
+      size: 514881
+    - path: requirements.txt
+      hash: md5
+      md5: 83218f8f7f37c369fccd69fa03fecb81
+      size: 248
+    - path: scripts/train_candidate.py
+      hash: md5
+      md5: 72610eb5ede9f86dea18a8ceafaadb01
+      size: 1620
+    - path: src/modeling.py
+      hash: md5
+      md5: 51c65ac49c5388338089d8306f8eac7a
+      size: 972
+    - path: src/preprocessing.py
+      hash: md5
+      md5: 514296e252fd4cc1f337fc3b2478e5b0
+      size: 2200
+    params:
+      params.yaml:
+        candidate:
+          model_type: LinearRegression
+          linear_regression:
+            fit_intercept: true
+          random_forest:
+            n_estimators: 100
+            max_depth: 10
+            random_state: 42
+            n_jobs: -1
+    outs:
+    - path: models/candidate.joblib
+      hash: md5
+      md5: 016d44407a8d846bee97f02f83110bb3
+      size: 7042
+  evaluate:
+    cmd: python -m scripts.evaluate
+    deps:
+    - path: data/processed/validation.csv
+      hash: md5
+      md5: 1d8d6292a3357edb65b79622fed150fe
+      size: 64758
+    - path: models/candidate.joblib
+      hash: md5
+      md5: 016d44407a8d846bee97f02f83110bb3
+      size: 7042
+    - path: requirements.txt
+      hash: md5
+      md5: 83218f8f7f37c369fccd69fa03fecb81
+      size: 248
+    - path: scripts/evaluate.py
+      hash: md5
+      md5: 146974bd38fad24ae79300311dc6c18b
+      size: 1327
+    - path: src/modeling.py
+      hash: md5
+      md5: 51c65ac49c5388338089d8306f8eac7a
+      size: 972
+    - path: src/preprocessing.py
+      hash: md5
+      md5: 514296e252fd4cc1f337fc3b2478e5b0
+      size: 2200
+    outs:
+    - path: reports/validation_metrics.json
+      hash: md5
+      md5: 770fba7935501ab88a269d77b69b553d
+      size: 130

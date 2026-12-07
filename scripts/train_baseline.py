@@ -40,7 +40,7 @@ def main():
     
     # Identify the exact data pipeline version
     with open("dvc.lock","rb") as file:
-        data_version = hashlib.sha256(file.read()).hexdigest
+        data_version = hashlib.sha256(file.read()).hexdigest()
     
     results=[]
     

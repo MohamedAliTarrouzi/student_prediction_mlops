@@ -2,7 +2,7 @@
 
 An academic, two-person project demonstrating the end-to-end machine learning lifecycle through student exam-score prediction. It builds on the team's earlier student prediction application, using a new dataset and an MLOps-oriented architecture.
 
-**Current checkpoint (4 December 2026): Phase 7 complete - baseline models, H2O AutoML and FLAML trained and logged in MLflow. Phase 8 (complete DVC training and evaluation pipeline) has not started.**
+**Current checkpoint (7 December 2026): Phase 7 complete - baseline models, H2O AutoML and FLAML trained and logged in MLflow. H2O Flow training and inference verified; Phase 8 (complete DVC training and evaluation pipeline) is next.**
 
 ## Objectives
 
@@ -61,7 +61,7 @@ A conventional pass threshold of 50 would yield only one class, so the project u
 | Data preparation | pandas, NumPy, scikit-learn, PyYAML | Implemented and verified |
 | Baseline regression | scikit-learn | Dummy, Linear Regression and Random Forest trained |
 | AutoML | H2O, FLAML, LightGBM | Both AutoML workflows completed |
-| H2O graphical interface | H2O Flow | Exploration not yet confirmed |
+| H2O graphical interface | H2O Flow | Training and inference verified |
 | Model lifecycle | MLflow Registry, Projects, Serving | Planned |
 | Explainability and fairness | SHAP, LIME, PDP/ICE, Fairlearn; other TP8 techniques as needed | Planned |
 | Workflow automation | Prefect, Node-RED | Planned |
@@ -157,7 +157,7 @@ student_prediction_mlops/
 `-- README.md
 ```
 
-The tracked tree was checked against `main` at commit `c9facce402a25c1c732008cd9d42cb4c34717805` (FLAML integration). Local or empty directories may be absent from clones. A separate progress/checkpoint document can be maintained locally; `PROGRESS.md` is not currently tracked on `main`.
+The tracked tree was checked against `main` at commit `13aa1d3a81296757a9d29395c84f1ede80c29c6a` (documentation checkpoint). Local or empty directories may be absent from clones. A separate progress/checkpoint document can be maintained locally; `PROGRESS.md` is not currently tracked on `main`.
 
 Do not commit virtual environments, secrets, local databases, the DVC cache, DVC-managed CSVs or MLflow artifacts directly to Git.
 
@@ -258,7 +258,7 @@ import h2o
 h2o.init(max_mem_size="2G")
 ```
 
-A new cluster does not automatically restore previous models. To inspect the original H2O model, load its trusted MLflow artifact into a running H2O cluster while the original MLflow server and artifact store are available, or reproduce training. H2O Flow screenshots and exploration are not yet confirmed.
+A new cluster does not automatically restore previous models. To inspect the original H2O model, load its trusted MLflow artifact into a running H2O cluster while the original MLflow server and artifact store are available, or reproduce training. On 2026-12-06, H2O Flow reproduced the Python AutoML experiment using 5,285 training and 661 validation rows, seed 42, three folds, eight base models plus two ensembles, and RMSE ranking on validation.hex. DeepLearning and XGBoost were excluded. The AllModels stacked ensemble achieved MAE 0.522096, RMSE 2.193207, MSE 4.810158 and R² 0.711261. AutoML took 40.494 seconds; the prediction action displayed 104 ms (not a formal latency benchmark). Scoring produced 661 predictions with identical validation metrics. Workflow and academic evidence were saved according to the student; files were not independently inspected. This separate Flow run was not logged to MLflow. The test set remains untouched.
 
 ## Roadmap (TP1-TP11)
 
@@ -267,7 +267,7 @@ A new cluster does not automatically restore previous models. To inspect the ori
 - [x] Phase 3: Dataset versioning, data quality and preprocessing with DVC.
 - [x] Phase 4: MLflow Tracking and SQLite backend.
 - [x] Phase 5: Scikit-learn baseline regression.
-- [x] Phase 6: H2O AutoML through Python.
+- [x] Phase 6: H2O AutoML through Python and Flow.
 - [x] Phase 7: FLAML AutoML and validation comparison.
 - [ ] Phase 8: Complete the DVC pipeline with distinct training and evaluation stages; use DVC experiments and demonstrate cache/reproduction.
 - [ ] Add MLflow Projects, automated quality gates and reproducible training metadata.
@@ -280,7 +280,7 @@ A new cluster does not automatically restore previous models. To inspect the ori
 - [ ] Build the frontend; confirm requirements for Flask, Django and mobile demonstrations (TP11).
 - [ ] Complete integration tests, documentation and optional CI/CD.
 
-The completed checkpoints describe project implementation progress, not completion of every separately graded exercise in the corresponding TPs. H2O Flow, multiple FLAML budget experiments and any required Orange/KNIME exercises remain to be demonstrated or confirmed. The instructor's final project rubric and TP12 cloud scope have not been confirmed.
+The completed checkpoints describe project implementation progress, not completion of every separately graded exercise in the corresponding TPs. Multiple FLAML budget experiments and any required Orange/KNIME exercises remain to be demonstrated or confirmed. The instructor's final project rubric and TP12 cloud scope have not been confirmed.
 
 ## Collaboration
 
