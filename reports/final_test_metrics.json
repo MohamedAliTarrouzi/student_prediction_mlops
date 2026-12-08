@@ -1,0 +1,30 @@
+{
+    "evaluation_run_id": "b3fc9ce96e8f48c59e049abc25fb9cce",
+    "candidate_parent_run_id": "6fa62d9d2eb44a2ca49e2f104aa5e4c6",
+    "model_uri": "models:/m-4bb6f97d8ec54cc18fb2bdfae2cef7bf",
+    "test_rows": 661,
+    "metrics": {
+        "mae": 0.3944444810203813,
+        "mse": 1.9416076843879797,
+        "rmse": 1.3934158332629853,
+        "r2": 0.8556270382095305
+    },
+    "quality_gate": "PASS",
+    "checks": {
+        "mae": {
+            "value": 0.3944444810203813,
+            "threshold": 0.75,
+            "passed": true
+        },
+        "rmse": {
+            "value": 1.3934158332629853,
+            "threshold": 2.3,
+            "passed": true
+        },
+        "r2": {
+            "value": 0.8556270382095305,
+            "threshold": 0.68,
+            "passed": true
+        }
+    }
+}
