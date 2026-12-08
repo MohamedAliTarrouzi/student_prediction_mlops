@@ -1,0 +1,10 @@
+# Backend
+fastapi
+uvicorn
+pydantic>=2,<3
+
+# Configuration
+python-dotenv
+
+# API testing
+httpx
