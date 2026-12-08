@@ -1,0 +1,105 @@
+{
+  "version": "1.0.0",
+  "cells": [
+    {
+      "type": "cs",
+      "input": "assist"
+    },
+    {
+      "type": "cs",
+      "input": "importFiles"
+    },
+    {
+      "type": "cs",
+      "input": "importFiles [ \"D:\\\\FINAL-SEMESTER-S9-2026-2027\\\\MLOPS\\\\student_prediction_mlops\\\\student_prediction_mlops\\\\data\\\\processed\\\\train.csv\" ]"
+    },
+    {
+      "type": "cs",
+      "input": "setupParse source_frames: [ \"nfs:\\\\D:\\\\FINAL-SEMESTER-S9-2026-2027\\\\MLOPS\\\\student_prediction_mlops\\\\student_prediction_mlops\\\\data\\\\processed\\\\train.csv\" ]"
+    },
+    {
+      "type": "cs",
+      "input": "parseFiles\n  source_frames: [\"nfs:\\\\D:\\\\FINAL-SEMESTER-S9-2026-2027\\\\MLOPS\\\\student_prediction_mlops\\\\student_prediction_mlops\\\\data\\\\processed\\\\train.csv\"]\n  destination_frame: \"train.hex\"\n  parse_type: \"CSV\"\n  separator: 44\n  number_columns: 20\n  single_quotes: false\n  column_names: [\"Hours_Studied\",\"Attendance\",\"Sleep_Hours\",\"Previous_Scores\",\"Tutoring_Sessions\",\"Physical_Activity\",\"Parental_Involvement\",\"Access_to_Resources\",\"Extracurricular_Activities\",\"Motivation_Level\",\"Internet_Access\",\"Family_Income\",\"Teacher_Quality\",\"School_Type\",\"Peer_Influence\",\"Learning_Disabilities\",\"Parental_Education_Level\",\"Distance_from_Home\",\"Gender\",\"Exam_Score\"]\n  column_types: [\"Numeric\",\"Numeric\",\"Numeric\",\"Numeric\",\"Numeric\",\"Numeric\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Numeric\"]\n  delete_on_done: true\n  check_header: 1\n  chunk_size: 16091\n  escapechar: undefined"
+    },
+    {
+      "type": "cs",
+      "input": "getFrameSummary \"train.hex\""
+    },
+    {
+      "type": "cs",
+      "input": "importFiles [ \"D:\\\\FINAL-SEMESTER-S9-2026-2027\\\\MLOPS\\\\student_prediction_mlops\\\\student_prediction_mlops\\\\data\\\\processed\\\\validation.csv\" ]"
+    },
+    {
+      "type": "cs",
+      "input": "setupParse source_frames: [ \"nfs:\\\\D:\\\\FINAL-SEMESTER-S9-2026-2027\\\\MLOPS\\\\student_prediction_mlops\\\\student_prediction_mlops\\\\data\\\\processed\\\\validation.csv\" ]"
+    },
+    {
+      "type": "cs",
+      "input": "parseFiles\n  source_frames: [\"nfs:\\\\D:\\\\FINAL-SEMESTER-S9-2026-2027\\\\MLOPS\\\\student_prediction_mlops\\\\student_prediction_mlops\\\\data\\\\processed\\\\validation.csv\"]\n  destination_frame: \"validation.hex\"\n  parse_type: \"CSV\"\n  separator: 44\n  number_columns: 20\n  single_quotes: false\n  column_names: [\"Hours_Studied\",\"Attendance\",\"Sleep_Hours\",\"Previous_Scores\",\"Tutoring_Sessions\",\"Physical_Activity\",\"Parental_Involvement\",\"Access_to_Resources\",\"Extracurricular_Activities\",\"Motivation_Level\",\"Internet_Access\",\"Family_Income\",\"Teacher_Quality\",\"School_Type\",\"Peer_Influence\",\"Learning_Disabilities\",\"Parental_Education_Level\",\"Distance_from_Home\",\"Gender\",\"Exam_Score\"]\n  column_types: [\"Numeric\",\"Numeric\",\"Numeric\",\"Numeric\",\"Numeric\",\"Numeric\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Enum\",\"Numeric\"]\n  delete_on_done: true\n  check_header: 1\n  chunk_size: 4194304\n  escapechar: undefined"
+    },
+    {
+      "type": "cs",
+      "input": "getFrameSummary \"validation.hex\""
+    },
+    {
+      "type": "cs",
+      "input": "getFrames"
+    },
+    {
+      "type": "cs",
+      "input": "runAutoML"
+    },
+    {
+      "type": "cs",
+      "input": "runAutoML {\"build_control\":{\"project_name\":\"student_performance_flow\",\"distribution\":\"AUTO\",\"nfolds\":3,\"balance_classes\":false,\"stopping_criteria\":{\"seed\":42,\"max_models\":8,\"max_runtime_secs\":0,\"max_runtime_secs_per_model\":0,\"stopping_rounds\":3,\"stopping_metric\":\"AUTO\",\"stopping_tolerance\":-1},\"keep_cross_validation_predictions\":false,\"keep_cross_validation_models\":false,\"keep_cross_validation_fold_assignment\":false},\"input_spec\":{\"training_frame\":\"train.hex\",\"response_column\":\"Exam_Score\",\"validation_frame\":\"validation.hex\",\"leaderboard_frame\":\"validation.hex\",\"ignored_columns\":[],\"sort_metric\":\"RMSE\"},\"build_models\":{\"exclude_algos\":[\"DeepLearning\",\"XGBoost\"],\"exploitation_ratio\":0,\"monotone_constraints\":[]}}, 'exec'"
+    },
+    {
+      "type": "cs",
+      "input": "getLeaderboard \"student_performance_flow@@Exam_Score\""
+    },
+    {
+      "type": "cs",
+      "input": "getModel \"StackedEnsemble_AllModels_1_AutoML_1_20261206_234421\""
+    },
+    {
+      "type": "cs",
+      "input": "predict model: \"StackedEnsemble_AllModels_1_AutoML_1_20261206_234421\""
+    },
+    {
+      "type": "cs",
+      "input": "predict model: \"StackedEnsemble_AllModels_1_AutoML_1_20261206_234421\", frame: \"validation.hex\", predictions_frame: \"prediction-stackedensebleallmodels1\""
+    },
+    {
+      "type": "cs",
+      "input": "inspect getPrediction model: \"StackedEnsemble_AllModels_1_AutoML_1_20261206_234421\", frame: \"validation.hex\""
+    },
+    {
+      "type": "cs",
+      "input": "inspect getPrediction model: \"StackedEnsemble_AllModels_1_AutoML_1_20261206_234421\", frame: \"validation.hex\""
+    },
+    {
+      "type": "cs",
+      "input": "inspect getPrediction model: \"StackedEnsemble_AllModels_1_AutoML_1_20261206_234421\", frame: \"validation.hex\""
+    },
+    {
+      "type": "cs",
+      "input": "inspect \"Prediction\", getPrediction model: \"StackedEnsemble_AllModels_1_AutoML_1_20261206_234421\", frame: \"validation.hex\""
+    },
+    {
+      "type": "cs",
+      "input": "grid inspect \"Prediction\", getPrediction model: \"StackedEnsemble_AllModels_1_AutoML_1_20261206_234421\", frame: \"validation.hex\""
+    },
+    {
+      "type": "cs",
+      "input": "grid inspect \"Prediction\", getPrediction model: \"StackedEnsemble_AllModels_1_AutoML_1_20261206_234421\", frame: \"validation.hex\""
+    },
+    {
+      "type": "cs",
+      "input": "getFrameSummary \"prediction-stackedensebleallmodels1\""
+    },
+    {
+      "type": "cs",
+      "input": "getFrameData \"prediction-stackedensebleallmodels1\""
+    }
+  ]
+}
