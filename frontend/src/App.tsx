@@ -37,6 +37,9 @@ function Workspace({ connection, onDisconnect }: { connection: Connection; onDis
   const route = useSyncExternalStore(subscribeToRoute, currentRoute);
   const [menuOpen, setMenuOpen] = useState(false);
   const [revision, setRevision] = useState(0);
+  // Track removals so a displayed result never claims to be saved after deletion.
+  const [deleted, setDeleted] = useState<{ ids: ReadonlySet<number>; clearedThrough: number }>({ ids: new Set(), clearedThrough: 0 });
+  const [latestSaved, setLatestSaved] = useState(0);
   const [health, setHealth] = useState({ checked: new Date(), error: "", pending: false });
   const check = useRef<AbortController | null>(null);
   const main = useRef<HTMLElement>(null);
@@ -119,9 +122,15 @@ function Workspace({ connection, onDisconnect }: { connection: Connection; onDis
           {route === "overview" && <Dashboard connection={connection} revision={revision} health={health} refreshHealth={refreshHealth} />}
           <div hidden={route !== "prediction"}>
             <PredictionForm apiKey={connection.apiKey} features={connection.metadata.features}
-              onSaved={() => setRevision((previous) => previous + 1)} />
+              onSaved={(prediction) => {
+                setLatestSaved(prediction.id);
+                setRevision((previous) => previous + 1);
+              }}
+              isDeleted={(id) => deleted.ids.has(id) || id <= deleted.clearedThrough} />
           </div>
-          {route === "history" && <History key={revision} apiKey={connection.apiKey} />}
+          {route === "history" && <History key={revision} apiKey={connection.apiKey} onDeleted={(removed) => setDeleted((previous) => removed === "all"
+            ? { ...previous, clearedThrough: Math.max(previous.clearedThrough, latestSaved) }
+            : { ...previous, ids: new Set(previous.ids).add(removed) })} />}
           {route === "model" && <ModelDetails model={connection.model} />}
         </main>
       </div>

@@ -47,10 +47,12 @@ function validate(feature: FeatureMetadata, value = "") {
 interface Props {
   features: FeatureMetadata[];
   apiKey: string;
-  onSaved: () => void;
+  onSaved: (prediction: PredictionResponse) => void;
+  /** Identifiers known to have been removed from history. */
+  isDeleted?: (id: number) => boolean;
 }
 
-export default function PredictionForm({ features, apiKey, onSaved }: Props) {
+export default function PredictionForm({ features, apiKey, onSaved, isDeleted }: Props) {
   const [values, setValues] = useState<FormValues>({});
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -96,7 +98,7 @@ export default function PredictionForm({ features, apiKey, onSaved }: Props) {
       const response = await predictStudent(payload as StudentInput, apiKey, controller.signal);
       if (!controller.signal.aborted) {
         setResult(response);
-        onSaved();
+        onSaved(response);
       }
     } catch (failure) {
       if (!controller.signal.aborted) {
@@ -193,7 +195,7 @@ export default function PredictionForm({ features, apiKey, onSaved }: Props) {
           </section>
           {loading && <p className="panel panel-pad text-sm text-muted-foreground" role="status">Running inference and saving your prediction…</p>}
           {result && <div ref={resultContainer} tabIndex={-1} aria-labelledby="prediction-result-title">
-            <PredictionResult prediction={result} />
+            <PredictionResult prediction={result} deleted={isDeleted?.(result.id) ?? false} />
           </div>}
         </aside>
       </div>

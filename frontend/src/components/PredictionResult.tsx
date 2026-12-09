@@ -1,11 +1,13 @@
-import { CheckCircle2, Info } from "lucide-react";
+import { CheckCircle2, Info, Trash2 } from "lucide-react";
 import type { PredictionResponse } from "../types";
 import { formatDate, formatScore } from "../utils";
 
-export default function PredictionResult({ prediction }: { prediction: PredictionResponse }) {
+export default function PredictionResult({ prediction, deleted = false }: { prediction: PredictionResponse; deleted?: boolean }) {
   return (
     <section className="panel panel-pad result-panel" aria-labelledby="prediction-result-title">
-      <p className="status-pill text-success" role="status"><CheckCircle2 size={15} aria-hidden="true" />Saved to history</p>
+      {deleted
+        ? <p className="status-pill text-warning" role="status"><Trash2 size={15} aria-hidden="true" />Deleted from history</p>
+        : <p className="status-pill text-success" role="status"><CheckCircle2 size={15} aria-hidden="true" />Saved to history</p>}
       <h2 id="prediction-result-title" className="mt-4 font-semibold">Prediction result</h2>
       <p className="mt-2 text-xs text-muted-foreground">Estimated exam score</p>
       <p className="text-4xl font-semibold tabular-nums tracking-tight wrap-anywhere text-primary">{formatScore(prediction.predicted_score)}</p>

@@ -1,6 +1,6 @@
 import axios, { type AxiosRequestConfig } from "axios";
 import type {
-  StudentInput, PredictionResponse, HealthResponse, ModelInfo, FeaturesResponse,
+  StudentInput, PredictionResponse, HealthResponse, ModelInfo, FeaturesResponse, ClearHistoryResponse,
 } from "../types";
 
 export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
@@ -14,6 +14,7 @@ const api = axios.create({
 const messages: Record<number, string> = {
   401: "The API key was rejected. Check the key and reconnect.",
   403: "The API key was rejected. Check the key and reconnect.",
+  404: "The requested record was not found.",
   422: "The API rejected the input. Review your values and try again.",
   429: "The API rate limit was reached. Wait a moment before trying again.",
   500: "The API encountered an error. Try again in a moment.",
@@ -74,6 +75,17 @@ export function predictStudent(student: StudentInput, apiKey: string, signal?: A
 export function getHistory(apiKey: string, limit = 50, offset = 0, signal?: AbortSignal) {
   return request<PredictionResponse[]>({
     url: "/v1/history", params: { limit, offset }, headers: authHeaders(apiKey), signal,
+  });
+}
+
+export async function deletePrediction(id: number, apiKey: string, signal?: AbortSignal) {
+  await request<void>({ method: "DELETE", url: `/v1/history/${id}`, headers: authHeaders(apiKey), signal });
+}
+
+// The backend requires the explicit confirm=true parameter for bulk deletion.
+export function clearHistory(apiKey: string, signal?: AbortSignal) {
+  return request<ClearHistoryResponse>({
+    method: "DELETE", url: "/v1/history", params: { confirm: true }, headers: authHeaders(apiKey), signal,
   });
 }
 

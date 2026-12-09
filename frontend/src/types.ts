@@ -36,6 +36,12 @@ export interface PredictionResponse {
   inference_ms: number;
 }
 
+// Bulk history deletion
+
+export interface ClearHistoryResponse {
+  deleted_count: number;
+}
+
 // Health endpoint
 
 export interface HealthResponse {
