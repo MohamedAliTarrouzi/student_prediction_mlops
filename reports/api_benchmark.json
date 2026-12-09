@@ -1,0 +1,21 @@
+{
+    "created_at": "2026-12-09T18:35:00.380420+00:00",
+    "model_name": "student_performance_regressor",
+    "model_version": "1",
+    "warmup_requests": 3,
+    "benchmark_requests": 30,
+    "reference_prediction": 69.02486979834691,
+    "prediction_consistency": "PASS",
+    "http_latency": {
+        "mean_ms": 32.403,
+        "p50_ms": 30.89,
+        "p95_ms": 43.258,
+        "max_ms": 44.094
+    },
+    "model_inference": {
+        "mean_ms": 12.273,
+        "p50_ms": 12.05,
+        "p95_ms": 16.419,
+        "max_ms": 19.615
+    }
+}
