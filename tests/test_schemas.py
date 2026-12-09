@@ -43,6 +43,7 @@ def test_valid_input(valid_payload):
         ("Attendance", "85"),
         ("Previous_Scores", None),
         ("Gender", ""),
+        ("Hours_Studied", 2**53),
     ]
 )
 def test_invalid_input(valid_payload, field, value):

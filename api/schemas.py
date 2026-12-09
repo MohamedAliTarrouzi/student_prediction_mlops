@@ -12,7 +12,7 @@ from pydantic import (
 
 NonNegativeInt = Annotated[
     int,
-    Field(ge=0)
+    Field(ge=0, le=2**53 - 1)
 ]
 
 Percentage = Annotated[
