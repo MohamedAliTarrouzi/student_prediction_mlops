@@ -1,10 +1,40 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
 
+from fastapi import (
+    FastAPI,
+    Request,
+    Response,
+    status
+)
+
+from api.config import load_settings
+from api.model_service import ModelService
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    settings = load_settings()
+
+    model_service = ModelService(settings)
+
+    model_service.load()
+
+    app.state.settings = settings
+    app.state.model_service = model_service
+
+    try:
+
+        yield
+
+    finally:
+
+        app.state.model_service = None
 
 app = FastAPI(
     title="Student Performance Prediction API",
     description="REST API for the Student Performance MLOps project",
     version="1.0.0",
+    lifespan=lifespan
 )
 
 @app.get("/")
@@ -17,8 +47,34 @@ def root():
 
 
 @app.get("/health")
-def health():
+def health(
+    request: Request,
+    response: Response
+):
+
+    service = getattr(
+        request.app.state,
+        "model_service",
+        None
+    )
+
+    if service is None or not service.is_ready:
+
+        response.status_code = (
+            status.HTTP_503_SERVICE_UNAVAILABLE
+        )
+
+        return {
+            "status": "unavailable",
+            "model_ready": False
+        }
 
     return {
-        "status": "ok"
+        "status": "ok",
+        "model_ready": True,
+        "model_name": service.model_name,
+        "model_version": service.model_version,
+        "categorical_features": len(
+            service.categorical_values
+        )
     }

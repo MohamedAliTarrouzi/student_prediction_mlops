@@ -70,24 +70,6 @@ def test_load_once(service):
     service.load()
 
     assert service.model is original_model
-
-def test_model_identity(service):
-
-    assert (
-        service.model_name
-        == "student_performance_regressor"
-    )
-
-    assert service.model_version == "1"
-
-
-def test_load_once(service):
-
-    original_model = service.model
-
-    service.load()
-
-    assert service.model is original_model
     
 def test_categorical_values(service):
 
@@ -199,3 +181,50 @@ def test_unloaded_service(student):
     ):
 
         instance.predict(student)
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
