@@ -39,3 +39,7 @@ dist/
 
 # Logs
 *.log
+
+# Application database
+database/students.db
+database/students.db-*

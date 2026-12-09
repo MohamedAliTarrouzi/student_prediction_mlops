@@ -9,6 +9,7 @@ from fastapi import (
 
 from api.config import load_settings
 from api.model_service import ModelService
+from api.database import PredictionRepository
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -19,8 +20,18 @@ async def lifespan(app: FastAPI):
 
     model_service.load()
 
+    prediction_repository = PredictionRepository(
+        settings.db_path
+    )
+
+    prediction_repository.initialize()
+
     app.state.settings = settings
     app.state.model_service = model_service
+
+    app.state.prediction_repository = (
+        prediction_repository
+    )
 
     try:
 
@@ -29,6 +40,8 @@ async def lifespan(app: FastAPI):
     finally:
 
         app.state.model_service = None
+        app.state.prediction_repository = None
+        
 
 app = FastAPI(
     title="Student Performance Prediction API",
