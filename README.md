@@ -2,9 +2,9 @@
 
 An academic, two-person project demonstrating the end-to-end machine learning lifecycle through student exam-score prediction. It builds on the team's earlier student prediction application, using a new dataset and an MLOps-oriented architecture.
 
-**Current checkpoint (8 December 2026): Phases 1–11 core objectives verified, including DVC experiments, MLflow Projects and quality gates, Orange, final test evaluation, Model Registry version 1 (`champion`) and local serving. Next: FastAPI + SQLite, then web/mobile integration, XAI, automation and local deployment.**
+**Current checkpoint (9 December 2026): Phases 1–11 and Phase 14 core objectives verified. FastAPI + SQLite, versioned REST endpoints, API-key authentication, CORS, rate limiting, 43 passing tests and HTTP benchmarking are complete for the local demo. Phase 16.1 is in progress: resume at Step 16.1.2 (TypeScript interfaces), then Step 16.1.3 (API service layer).**
 
-The final test report and implementation were verified on GitHub at [`30d5569`](https://github.com/MohamedAliTarrouzi/student_prediction_mlops/commit/30d5569b0b787dd402418eaa88be39bf53522e25). The current progress estimate is approximately 60% by implementation scope, not a precise workload measure.
+The original final test report is tracked at `30d5569`. The latest verified remote implementation checkpoint is [`3625699`](https://github.com/MohamedAliTarrouzi/student_prediction_mlops/commit/3625699bd9db3f890199cef0a9555609888f6eee) — `test(api): add integration tests and HTTP performance benchmark`. The student reports stopping at the React TypeScript interface step; local scaffold/interface completion and the next frontend commit have not yet been verified. No precise overall completion percentage is claimed.
 
 ## Objectives
 
@@ -13,7 +13,7 @@ The final test report and implementation were verified on GitHub at [`30d5569`](
 - Compare scikit-learn baselines, H2O AutoML, FLAML and Orange visual workflows; track experiments and register the selected model with MLflow.
 - Automate training, evaluation, quality gates and monitoring with DVC, MLflow Projects, Prefect and Node-RED.
 - Explain predictions and examine model fairness using XAI and Fairlearn.
-- Expose predictions through a secure FastAPI service, a React web frontend, a mandatory React Native mobile application (Expo proposed) and SQLite prediction history.
+- Expose predictions through a secure FastAPI service, a React + TypeScript web frontend, a mandatory React Native + TypeScript mobile application (Expo planned) and SQLite prediction history.
 - Package the application with Docker and demonstrate local Kubernetes deployment using kind and kubectl.
 - Add automated tests, reproducible deployment and, where useful, GitHub Actions CI/CD.
 
@@ -67,14 +67,14 @@ A conventional pass threshold of 50 would yield only one class, so the project u
 | Model lifecycle | MLflow Projects, Registry, Serving | Quality gates, champion v1 and local REST benchmark verified |
 | XAI/fairness | SHAP, Fairlearn; LIME/PDP/ICE as scope permits | Planned |
 | Workflow automation | Prefect, Node-RED | Planned |
-| Backend | FastAPI, Pydantic, Uvicorn | Next priority |
-| Application storage | SQLite | Prediction history planned; separate from MLflow DB |
-| Web client | React + Vite | Planned |
-| Mobile client | React Native + Expo (proposed) | Mandatory; planned |
-| Security | Input validation, API keys, CORS, HTTPS, rate limiting, safe logging | Planned; demonstration scope to be defined |
+| Backend | FastAPI, Pydantic, Uvicorn | Core API verified; champion loaded at startup |
+| Application storage | SQLite | Prediction persistence and pagination verified; separate from MLflow DB |
+| Web client | React + TypeScript + Vite | In progress; interface checkpoint, browser/build verification pending |
+| Mobile client | React Native + TypeScript + Expo (planned) | Mandatory; not started |
+| Security | Input validation, API keys, CORS, rate limiting, safe logging | Core controls tested; HTTPS and container hardening pending |
 | Containerization | Docker, Docker Compose | CLI installed; deployment unverified |
 | Orchestration | Kubernetes, kind, kubectl | Local deployment planned |
-| Testing/CI | pytest, GitHub Actions | Test suite and CI pending |
+| Testing/CI | pytest, GitHub Actions | 43 backend tests passed; CI and client tests pending |
 
 TP12 cloud deployment is excluded. Orange is implemented in place of KNIME, subject to instructor acceptance. Flask/Django and additional exercises remain conditional on the grading rubric.
 
@@ -92,8 +92,11 @@ MLflow Project -> DVC repro -> candidate + lineage -> validation quality gate
          -> MLflow REST serving :5001 [verified]
     FAIL -> reject; log evidence; do not register
 
-Next: champion -> FastAPI + SQLite + SHAP -> React web / React Native mobile
-      Prefect / Node-RED -> Docker Compose -> local Kubernetes -> tests / CI
+Champion v1 -> FastAPI :8000 + SQLite [verified]
+            -> React TypeScript :5173 [in progress]
+            -> React Native TypeScript / Expo [planned]
+Next: finish both clients; SHAP / Fairlearn; Prefect / Node-RED;
+      Docker Compose / local Kubernetes; CI and final documentation
 ```
 
 DVC manages reproducible computation and artifacts; MLflow records the model lifecycle. Candidate training reads only `train.csv`, and routine evaluation reads only `validation.csv`. The orchestration layer logs results even when DVC skips unchanged stages. Final evaluation and registration are explicit, separate commands, not routine DVC stages.
@@ -195,6 +198,34 @@ The candidate is the fitted scikit-learn Linear Regression pipeline with one-hot
 
 Local HTTP inference on `127.0.0.1:5001/invocations` used one validation record per request. This is a single-client sequential benchmark excluding startup and warm-up, not a concurrent load test, production SLA or comparison of all model families.
 
+### FastAPI backend and benchmark (9 December 2026)
+
+The model service resolves the configured `champion` alias through MLflow, loads the exact versioned fitted scikit-learn pipeline once per API process, checks its feature schema and extracts the 13 categorical option lists from the fitted `OneHotEncoder`. Pydantic enforces strict integer/string inputs, rejects extra fields, and the service rejects unsupported categories before inference. Numerical values have schema bounds, including a technical safe-integer ceiling; this is not a domain-validity guarantee. Predictions are not rounded or clipped before persistence.
+
+`PredictionRepository` uses Python's built-in SQLite driver, a connection per operation, parameterized SQL and UTC timestamps. The `predictions` table stores only `id`, `created_at`, `predicted_score`, `model_name`, `model_version` and `inference_ms`; raw student features are not stored. Successful requests return HTTP 201 and a persisted ID. API key checking uses `secrets.compare_digest`, with a sliding-window in-memory limiter (default 120 authenticated requests/minute/process). CORS uses an explicit origin allowlist. Validation responses omit raw input values, internal prediction errors return generic messages, and application logs record IDs, model versions and timings rather than raw inputs or keys.
+
+| Method | Route | Authentication | Purpose |
+|---|---|---|---|
+| GET | `/` | None | Application identity |
+| GET | `/health` | None | Loaded-model readiness; 200 or 503 |
+| GET | `/v1/model-info` | `X-API-Key` | Actual model version, alias, estimator and feature counts |
+| GET | `/v1/features` | `X-API-Key` | Ordered field names, integer bounds, fitted categorical options |
+| POST | `/v1/predict` | `X-API-Key` | Validate 19 inputs, predict, persist and return HTTP 201 |
+| GET | `/v1/history?limit=20&offset=0` | `X-API-Key` | Latest records first; limit 1–100 and nonnegative offset |
+
+All 43 backend tests passed in 12.13 seconds (11 schema, 8 model service, 8 database, 1 rate limiter and 15 HTTP integration tests). The HTTP integration tests use a controlled model substitute and temporary SQLite database; the model service tests and live HTTP benchmark verify the actual champion. The live smoke test passed authentication, feature metadata, prediction parity, history, input rejection, pagination and CORS checks. `dvc status` remained up to date and `python -m pip check` reported no broken requirements. One non-blocking Starlette warning advises replacing `httpx` with `httpx2` for TestClient; no dependency upgrade was performed.
+
+| Metric | MLflow Serving HTTP (Dec 8) | FastAPI HTTP (Dec 9) | FastAPI model inference (Dec 9) |
+|---|---:|---:|---:|
+| Mean | 24.10 ms | 32.403 ms | 12.273 ms |
+| P50 | 23.53 ms | 30.890 ms | 12.050 ms |
+| P95 | 27.97 ms | 43.258 ms | 16.419 ms |
+| Maximum | 29.89 ms | 44.094 ms | 19.615 ms |
+
+Both benchmarks used 30 sequential measured requests after 3 warm-ups, reusing the first validation record. All FastAPI requests returned version 1 and the reference score `69.02486979834691` within the stated tolerance. FastAPI HTTP latency includes request validation, inference, SQLite persistence and response/network overhead; `inference_ms` measures the fitted pipeline's `predict()` call only. These are separate local runs, not a controlled concurrent load test or a production SLA. The API benchmark creates 33 demonstration history records; it does not retrain or access the final test split. Report: `reports/api_benchmark.json` (2026-12-09 18:35 UTC).
+
+The shared API key and history are intended for a trusted local demonstration, not per-user production authorization. HTTPS, shared/distributed rate limiting, multi-replica database design and non-root containers remain outstanding. Use synthetic/demo inputs; do not send real student information over plain HTTP.
+
 ## Project structure
 
 ```text
@@ -222,14 +253,36 @@ student_prediction_mlops/
 │   ├── run_project.py
 │   ├── final_evaluation.py
 │   ├── register_model.py
-│   └── benchmark_serving.py
+│   ├── benchmark_serving.py
+│   └── benchmark_api.py
 ├── models/candidate.joblib       # DVC output; not committed directly
 ├── reports/
 │   ├── validation_metrics.json
 │   ├── final_test_metrics.json
+│   ├── api_benchmark.json
 │   ├── h2o_flow/student_prediction_automl.flow
 │   └── orange/student_performance.ows
-├── database/mlflow.db             # local, ignored; app DB planned separately
+├── api/
+│   ├── __init__.py
+│   ├── config.py
+│   ├── schemas.py
+│   ├── model_service.py
+│   ├── database.py
+│   ├── security.py
+│   ├── routes.py
+│   └── main.py
+├── tests/
+│   ├── test_schemas.py
+│   ├── test_model_service.py
+│   ├── test_database.py
+│   ├── test_security.py
+│   └── test_api.py
+├── database/                     # local, ignored
+│   ├── mlflow.db                 # tracking and model registry
+│   └── students.db               # prediction history
+├── frontend/                     # local WIP; React + TypeScript (not yet audited)
+├── .env.example                  # tracked configuration template
+├── .env                          # private, ignored
 ├── mlartifacts/                   # local, ignored
 ├── params.yaml
 ├── dvc.yaml                       # prepare -> train -> evaluate
@@ -237,14 +290,16 @@ student_prediction_mlops/
 ├── MLproject
 ├── python_env.yaml
 ├── requirements.txt
-└── README.md
+├── requirements-api.txt
+├── README.md
+└── PROGRESS.md                   # separate checkpoint; add only after review
 ```
 
-`api/`, `frontend/`, `mobile/`, automation, deployment and test files are planned, not implemented components. Local/empty directories may not appear in a clone. `PROGRESS.md` is maintained as a separate checkpoint and was not tracked on `main` at the audit. Do not commit virtual environments, secrets, local databases, DVC cache, managed CSVs or MLflow artifacts directly.
+`api/` and `tests/` are implemented and tracked. `frontend/` is a reported local work in progress, not yet visible on GitHub at the audit. `mobile/`, automation and deployment files remain planned. Local/empty directories may not appear in a clone. `PROGRESS.md` was not present on remote `main` at the audit; it may be kept as a separate local/project checkpoint or committed after review. Do not commit virtual environments, secrets, local databases, DVC cache, managed CSVs or MLflow artifacts directly.
 
 ## Getting started (Windows PowerShell)
 
-Observed local tool versions: Python 3.11.9, Git 2.47.1, Java 17, DVC 3.67.1, MLflow 3.18.0, SQLite 3.45.1, Docker 28.5.2 and Compose 2.40.3. Dependencies are not fully pinned; `requirements.txt` currently pins NumPy 1.26.4, pandas 2.3.3 and H2O 3.46.0.12.
+Observed local tool versions: Python 3.11.9, Git 2.47.1, Java 17, DVC 3.67.1, MLflow 3.18.0, SQLite 3.45.1, Docker 28.5.2, Compose 2.40.3, Node.js 24.13.1 and npm 11.21.3. Dependencies are not fully pinned; `requirements.txt` currently pins NumPy 1.26.4, pandas 2.3.3 and H2O 3.46.0.12.
 
 ```powershell
 git clone https://github.com/MohamedAliTarrouzi/student_prediction_mlops.git
@@ -408,7 +463,60 @@ Invoke-WebRequest http://127.0.0.1:5001/ping
 python -m scripts.benchmark_serving
 ```
 
-The MLflow REST API accepts `POST /invocations` with `dataframe_records` containing the 19 input features. See the benchmark script for a validation-record payload. The inference service binds locally; it is not the public application API. The integer-input signature warning is expected when signatures are inferred from integer columns without missing values. Future Pydantic validation must enforce valid numerical inputs and handle missing categorical values explicitly; do not assume null values are supported.
+The MLflow REST API accepts `POST /invocations` with `dataframe_records` containing the 19 input features. See the benchmark script for a validation-record payload. The inference service binds locally; it is not the public application API. The integer-input signature warning is expected when signatures are inferred from integer columns without missing values. The application API now enforces strict Pydantic validation and rejects unsupported categories. Do not assume null values are supported.
+
+### Run the verified FastAPI backend
+
+From the activated environment at the repository root, install the API dependencies alongside the existing compatible training/model dependencies (do not unnecessarily upgrade the working environment):
+
+```powershell
+python -m pip install -r requirements-api.txt
+python -m pip check
+```
+
+If `.env` does not already exist, copy `.env.example` to `.env` and replace `STUDENT_API_KEY=replace-me` with a securely generated private key of at least 32 characters. Generate a key locally with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Never commit or share the key; do not overwrite an existing working `.env`.
+
+| Environment setting | Default/example |
+|---|---|
+| `MLFLOW_TRACKING_URI` | `http://127.0.0.1:5000` |
+| `STUDENT_MODEL_NAME` | `student_performance_regressor` |
+| `STUDENT_MODEL_ALIAS` | `champion` |
+| `STUDENT_DB_PATH` | `database/students.db` |
+| `STUDENT_API_KEY` | Private key, required (at least 32 characters) |
+| `STUDENT_RATE_LIMIT` | `120` |
+| `STUDENT_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:8081,http://127.0.0.1:8081` (template) |
+
+Keep the original MLflow server running on port 5000 with its original database/artifacts available. In a second activated terminal:
+
+```powershell
+python -m uvicorn api.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Open [Swagger UI](http://127.0.0.1:8000/docs) and use **Authorize** with your private key. The health route is public; `/v1/*` requires `X-API-Key`. Port 5001 is not required for FastAPI, which uses the native loaded pipeline directly.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/health
+python -m pytest -v tests/
+python -m scripts.benchmark_api
+dvc status
+```
+
+The complete tests require the original MLflow store and DVC-managed data; the isolated HTTP, security and database tests can run without the registry or CSV files, given compatible imports/dependencies. The API benchmark uses the live server and adds 33 demo history entries; rerunning it overwrites the report with new timings. Expected reference score: `69.02486979834691`. Do not rerun training or final test evaluation just to start the backend.
+
+### React TypeScript frontend (in progress)
+
+Node.js 24.13.1 and npm 11.21.3 were verified. The student stopped at Step 16.1.2, defining interfaces in `frontend/src/types.ts`. The scaffold and interface file are not yet verified on GitHub. If the scaffold already exists, do not recreate it. Otherwise, from the repository root:
+
+```powershell
+npm create vite@latest frontend -- --template react-ts
+cd frontend
+npm install
+npm run dev -- --port 5173 --strictPort
+```
+
+Use `npm ci` instead of `npm install` for a later clone with a valid committed `package-lock.json`. The intended browser origin is `http://localhost:5173` (already allowed by the backend template). The next files are `frontend/src/api.ts` (typed fetch client with `VITE_API_URL`, timeout and error handling), `App.tsx` (runtime key entry, dynamic 19-feature form, score and history) and `index.css` (responsive styling). Do not embed the API key in `VITE_*` variables, client code, or committed config. The key should be entered at runtime and held in memory for the local demo.
+
+After implementation, run `npm run build` and `npm run lint` from `frontend/` and verify that the first validation sample returns the reference prediction and creates a history record. These checks are pending; the dashboard is not yet functional. React Native + Expo + TypeScript will reuse the same backend contract; native devices need a reachable backend address, not necessarily localhost.
 
 ### Visual workflows
 
@@ -426,10 +534,10 @@ Open `reports/orange/student_performance.ows` in the standalone Orange applicati
 | 11 | MLflow Serving and inference benchmark | Verified locally; invalid-input and concurrent tests pending |
 | 12 | Prefect and Node-RED | Pending |
 | 13 | SHAP, fairness and model card | Pending |
-| 14 | FastAPI, Pydantic, SQLite, security and API tests | **Next implementation priority** |
+| 14 | FastAPI, Pydantic, SQLite, security and API tests | Core local backend verified (43 tests); HTTPS/container hardening pending |
 | 15 | Docker, Compose and local Kubernetes | Pending |
-| 16 | React web and mandatory React Native mobile (Expo proposed) | Pending |
-| 17 | Automated tests, GitHub Actions, integration and documentation | Pending |
+| 16 | React TypeScript web and mandatory React Native TypeScript mobile (Expo) | Web in progress at 16.1.2; mobile pending |
+| 17 | Automated tests, GitHub Actions, integration and documentation | Backend tests complete; CI, end-to-end clients and final documentation pending |
 
 Orange visual workflow is also complete and tracked. KNIME is deferred on the assumption that Orange satisfies the visual-tool requirement. Flask/Django, extra XAI methods and additional AutoML budget experiments are lower priority unless explicitly required by the instructor. TP12 cloud deployment is explicitly out of scope. Project milestones are distinct from completing every individual TP exercise.
 
@@ -437,8 +545,8 @@ Orange visual workflow is also complete and tracked. KNIME is deferred on the as
 
 Use feature branches, small commits and pull requests. Pull the latest code before starting; use DVC to retrieve matching data. Agree on changes to the feature schema, split seed, target and model-selection criteria before editing shared pipeline files. Never commit secrets, student database contents, local environments or untrusted model artifacts.
 
-The MLflow tracking store (`database/mlflow.db`) is separate from the planned application database (`database/students.db`). Model artifacts live in the MLflow artifact directory rather than the SQLite metadata store. Shared DVC and MLflow storage arrangements, dependency locking and application-level privacy/fairness safeguards are still open tasks.
+The MLflow tracking store (`database/mlflow.db`) is separate from the application database (`database/students.db`). Model artifacts live in the MLflow artifact directory rather than the SQLite metadata store. Shared DVC and MLflow storage arrangements, dependency locking and application-level privacy/fairness safeguards are still open tasks.
 
 ## Current implementation priorities
 
-FastAPI should load the verified champion once at startup and expose a shared API for the React and React Native clients. The immediate goal is a minimal working prediction API, input validation, SQLite history and security controls. Keep local MLflow/DVC storage available for the demo. See the updated `PROGRESS.md` for detailed evidence and the compressed schedule.
+Resume at Step 16.1.2: verify `frontend/src/types.ts` is saved; if complete, continue directly with Step 16.1.3 (`frontend/src/api.ts`). Finish and verify React, then implement the mandatory React Native application. Next: SHAP/Fairlearn and model card, Prefect/Node-RED, Docker/Compose/kind, CI and final documentation. Registry rollback, HTTPS and portable reproduction remain outstanding. Keep the approved champion, DVC pipeline and final test isolation intact. See `PROGRESS.md` for detailed evidence and handoff.
