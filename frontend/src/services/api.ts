@@ -1,166 +1,82 @@
-import axios from "axios";
-
-import type { AxiosRequestConfig } from "axios";
-
+import axios, { type AxiosRequestConfig } from "axios";
 import type {
-  StudentInput,
-  PredictionResponse,
-  HealthResponse,
-  ModelInfo,
-  FeaturesResponse,
-  ApiErrorResponse,
+  StudentInput, PredictionResponse, HealthResponse, ModelInfo, FeaturesResponse,
 } from "../types";
 
-// Axios instance
+export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 
 const api = axios.create({
-  baseURL:
-    import.meta.env.VITE_API_BASE_URL ||
-    "http://127.0.0.1:8000",
-
-  timeout: 30000,
-
-  headers: {
-    Accept: "application/json",
-  },
+  baseURL: apiBaseUrl,
+  timeout: 30_000,
+  headers: { Accept: "application/json" },
 });
 
-// Custom API error
+const messages: Record<number, string> = {
+  401: "The API key was rejected. Check the key and reconnect.",
+  403: "The API key was rejected. Check the key and reconnect.",
+  422: "The API rejected the input. Review your values and try again.",
+  429: "The API rate limit was reached. Wait a moment before trying again.",
+  500: "The API encountered an error. Try again in a moment.",
+  503: "The model service is unavailable. Check FastAPI and MLflow, then try again.",
+};
 
 export class ApiError extends Error {
   readonly status: number;
 
   constructor(message: string, status: number) {
     super(message);
-
     this.name = "ApiError";
     this.status = status;
   }
 }
 
-// Centralized HTTP request
-
-async function request<T>(
-  config: AxiosRequestConfig
-): Promise<T> {
+async function request<T>(config: AxiosRequestConfig): Promise<T> {
   try {
-    const response = await api.request<T>(config);
-
-    return response.data;
+    return (await api.request<T>(config)).data;
   } catch (error) {
-    if (axios.isAxiosError<ApiErrorResponse>(error)) {
-      if (
-        error.code === "ECONNABORTED" ||
-        error.code === "ETIMEDOUT"
-      ) {
-        throw new ApiError("Request timed out.", 0);
+    if (config.signal?.aborted) throw new DOMException("Request canceled", "AbortError");
+    if (axios.isAxiosError(error)) {
+      if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
+        throw new ApiError("The API request timed out.", 0);
       }
-
-      if (error.response) {
-        const status = error.response.status;
-        const detail = error.response.data?.detail;
-
-        if (typeof detail === "string") {
-          throw new ApiError(detail, status);
-        }
-
-        if (Array.isArray(detail)) {
-          const message = detail
-            .map(
-              (item) =>
-                `${item.loc.join(".")}: ${item.msg}`
-            )
-            .join("; ");
-
-          throw new ApiError(message, status);
-        }
-
-        throw new ApiError(
-          `Request failed (HTTP ${status}).`,
-          status
-        );
-      }
-
-      throw new ApiError(
-        "Unable to connect to the API.",
-        0
-      );
+      const status = error.response?.status;
+      if (status) throw new ApiError(messages[status] ?? `Request failed (HTTP ${status}).`, status);
+      throw new ApiError("Unable to reach the API. Check that FastAPI is running and that CORS allows this browser origin.", 0);
     }
-
-    throw error;
+    throw new ApiError("The API request could not be completed.", 0);
   }
 }
 
-// Authentication header
+export async function getHealth(signal?: AbortSignal) {
+  const health = await request<HealthResponse>({ url: "/health", signal });
+  if (!health.model_ready) throw new ApiError(messages[503], 503);
+  return health;
+}
 
 function authHeaders(apiKey: string) {
-  return {
-    "X-API-Key": apiKey,
-  };
+  return { "X-API-Key": apiKey };
 }
 
-// Health
-
-export function getHealth(): Promise<HealthResponse> {
-  return request<HealthResponse>({
-    method: "GET",
-    url: "/health",
-  });
+export function getModelInfo(apiKey: string, signal?: AbortSignal) {
+  return request<ModelInfo>({ url: "/v1/model-info", headers: authHeaders(apiKey), signal });
 }
 
-// Model information
-
-export function getModelInfo(
-  apiKey: string
-): Promise<ModelInfo> {
-  return request<ModelInfo>({
-    method: "GET",
-    url: "/v1/model-info",
-    headers: authHeaders(apiKey),
-  });
+export function getFeatures(apiKey: string, signal?: AbortSignal) {
+  return request<FeaturesResponse>({ url: "/v1/features", headers: authHeaders(apiKey), signal });
 }
 
-// Feature metadata
-
-export function getFeatures(
-  apiKey: string
-): Promise<FeaturesResponse> {
-  return request<FeaturesResponse>({
-    method: "GET",
-    url: "/v1/features",
-    headers: authHeaders(apiKey),
-  });
-}
-
-// Student prediction
-
-export function predictStudent(
-  student: StudentInput,
-  apiKey: string
-): Promise<PredictionResponse> {
+export function predictStudent(student: StudentInput, apiKey: string, signal?: AbortSignal) {
   return request<PredictionResponse>({
-    method: "POST",
-    url: "/v1/predict",
-    data: student,
-    headers: authHeaders(apiKey),
+    method: "POST", url: "/v1/predict", data: student, headers: authHeaders(apiKey), signal,
   });
 }
 
-// Prediction history
-
-export function getHistory(
-  apiKey: string,
-  limit = 50,
-  offset = 0
-): Promise<PredictionResponse[]> {
+export function getHistory(apiKey: string, limit = 50, offset = 0, signal?: AbortSignal) {
   return request<PredictionResponse[]>({
-    method: "GET",
-    url: "/v1/history",
-    params: {
-      limit,
-      offset,
-    },
-    headers: authHeaders(apiKey),
+    url: "/v1/history", params: { limit, offset }, headers: authHeaders(apiKey), signal,
   });
 }
 
+export function errorMessage(error: unknown) {
+  return error instanceof ApiError ? error.message : "Something went wrong. Try again.";
+}

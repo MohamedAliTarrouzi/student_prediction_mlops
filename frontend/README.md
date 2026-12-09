@@ -1,75 +1,37 @@
-# React + TypeScript + Vite
+# ScholarOps web workspace
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React and TypeScript client for the Student Performance MLOps API. Connect with the locally configured API key to review the registered model, submit a student profile and browse saved predictions. The browser keeps the key and unfinished profile in memory for the active session.
 
-Currently, two official plugins are available:
+## Local launch
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Use the existing MLflow store containing the approved champion and its model artifacts. Start MLflow from the repository root if it is not already running. In PowerShell, the examples use the repository virtual environment.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+.\.venv\Scripts\mlflow.exe server --backend-store-uri sqlite:///database/mlflow.db --artifacts-destination ./mlartifacts --host 127.0.0.1 --port 5000
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+In another terminal at the repository root, configure the root `.env` using the root `.env.example`. Ensure `STUDENT_CORS_ORIGINS` includes `http://localhost:5173` and `MLFLOW_TRACKING_URI` points to the existing registry.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
+
+In a third terminal, start Vite.
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open [the workspace](http://localhost:5173) and enter the configured backend key. To use a different API URL, copy the frontend `.env.example` to `.env.local` and set `VITE_API_BASE_URL`. Vite exposes this URL to the browser. Enter the API key through the connection screen.
+
+## Checks
+
+```powershell
+npm.cmd run build
+npm.cmd run lint
+npm.cmd run test
+```
+
+Component tests mock HTTP responses and do not require MLflow or SQLite. The dashboard summarizes up to 20 retrieved records. The history endpoint returns no total count, so pagination uses an additional record to determine whether a next page is available. The charts describe saved predictions and inference timings. Model accuracy requires labeled evaluation data.

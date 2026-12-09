@@ -83,14 +83,8 @@ export interface FeaturesResponse {
   features: FeatureMetadata[];
 }
 
-// API validation errors
-
-export interface ValidationError {
-  loc: (string | number)[];
-  msg: string;
-  type: string;
-}
-
-export interface ApiErrorResponse {
-  detail: string | ValidationError[];
+export interface Connection {
+  apiKey: string;
+  metadata: FeaturesResponse;
+  model: ModelInfo;
 }

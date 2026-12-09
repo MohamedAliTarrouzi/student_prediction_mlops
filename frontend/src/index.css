@@ -1,15 +1,28 @@
 @import "tailwindcss";
 
 @theme static {
-  /* Typography */
+  --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  --color-background: #10151c;
+  --color-foreground: #edf2f7;
+  --color-card: #171f29;
+  --color-sidebar: #121923;
+  --color-surface: #202a36;
+  --color-primary: var(--color-oi-sky);
+  --color-primary-foreground: #10151c;
+  --color-secondary: #202c3a;
+  --color-muted-foreground: #a9b6c5;
+  --color-line: #303d4d;
+  --color-border: #627286;
+  --color-success: #71c9b6;
+  --color-warning: #f1b94e;
+  --color-destructive: #ff91a1;
+  --radius-panel: 0.875rem;
+  --shadow-panel: 0 12px 34px rgb(3 8 15 / 22%);
+  --animate-pulse-row: pulse-row 2s ease-in-out infinite;
+  --animate-spin-request: spin-request .8s linear infinite;
 
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont,
-    "Segoe UI", Roboto, sans-serif;
-
-  --font-serif: "Playfair Display", Georgia, serif;
-
-  /* Okabe-Ito */
-
+  /* Okabe–Ito */
   --color-oi-black: #000000;
   --color-oi-orange: #e69f00;
   --color-oi-sky: #56b4e9;
@@ -19,8 +32,7 @@
   --color-oi-vermillion: #d55e00;
   --color-oi-purple: #cc79a7;
 
-  /* Paul Tol - Bright */
-
+  /* Paul Tol Bright, Vibrant, Muted and High Contrast */
   --color-tol-bright-1: #4477aa;
   --color-tol-bright-2: #ee6677;
   --color-tol-bright-3: #228833;
@@ -28,9 +40,6 @@
   --color-tol-bright-5: #66ccee;
   --color-tol-bright-6: #aa3377;
   --color-tol-bright-7: #bbbbbb;
-
-  /* Paul Tol - Vibrant */
-
   --color-tol-vibrant-1: #ee7733;
   --color-tol-vibrant-2: #0077bb;
   --color-tol-vibrant-3: #33bbee;
@@ -38,9 +47,6 @@
   --color-tol-vibrant-5: #cc3311;
   --color-tol-vibrant-6: #009988;
   --color-tol-vibrant-7: #bbbbbb;
-
-  /* Paul Tol - Muted */
-
   --color-tol-muted-1: #cc6677;
   --color-tol-muted-2: #332288;
   --color-tol-muted-3: #ddcc77;
@@ -50,204 +56,130 @@
   --color-tol-muted-7: #44aa99;
   --color-tol-muted-8: #999933;
   --color-tol-muted-9: #aa4499;
-
-  /* Paul Tol - High contrast */
-
   --color-tol-contrast-blue: #004488;
   --color-tol-contrast-yellow: #ddaa33;
   --color-tol-contrast-red: #bb5566;
 
-  /* Semantic application colors */
-
-  --color-background: #10151c;
-  --color-foreground: #edf2f7;
-
-  --color-card: #19212b;
-  --color-surface: #202a36;
-
-  --color-primary: #56b4e9;
-  --color-primary-foreground: #10151c;
-
-  --color-secondary: #263747;
-  --color-secondary-foreground: #e7edf5;
-
-  --color-muted: #293440;
-  --color-muted-foreground: #a9b6c5;
-
-  --color-border: #627286;
-
-  --color-success: #44aa99;
-  --color-warning: #e69f00;
-  --color-destructive: #ee6677;
-  --color-highlight: #cc79a7;
-
-  --radius-panel: 1rem;
+  @keyframes pulse-row { 50% { opacity: .55; } }
+  @keyframes spin-request { to { transform: rotate(360deg); } }
 }
-
-/* Global styles */
 
 @layer base {
-  html {
-    scroll-behavior: smooth;
-    color-scheme: dark;
-  }
-
-  body {
-    margin: 0;
-    min-width: 320px;
-    min-height: 100vh;
-
-    background-color: var(--color-background);
-
-    background-image:
-      radial-gradient(
-        ellipse at 85% 0%,
-        color-mix(
-          in srgb,
-          var(--color-primary) 8%,
-          transparent
-        ),
-        transparent 45%
-      ),
-      radial-gradient(
-        ellipse at 0% 20%,
-        color-mix(
-          in srgb,
-          var(--color-tol-contrast-blue) 15%,
-          transparent
-        ),
-        transparent 50%
-      );
-
-    color: var(--color-foreground);
-    font-family: var(--font-sans);
-
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-
-  #root {
-    min-height: 100vh;
-  }
-
-  button:not(:disabled),
-  select:not(:disabled) {
-    cursor: pointer;
-  }
-
-  ::selection {
-    background: var(--color-primary);
-    color: var(--color-primary-foreground);
-  }
+  html { color-scheme: dark; }
+  body { @apply min-h-screen bg-background font-sans text-foreground antialiased; }
+  button:not(:disabled), select:not(:disabled) { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+  main:focus { outline: none; }
+  ::selection { color: var(--color-primary-foreground); background: var(--color-primary); }
+  progress { @apply block h-2 w-full overflow-hidden rounded-full bg-line; accent-color: var(--color-primary); }
+  progress::-webkit-progress-bar { @apply rounded-full bg-line; }
+  progress::-webkit-progress-value { @apply rounded-full bg-primary; }
+  progress::-moz-progress-bar { @apply rounded-full bg-primary; }
 }
-
-/* Reusable components */
 
 @layer components {
-  .glass {
-    background-color: color-mix(
-      in srgb,
-      var(--color-surface) 65%,
-      transparent
-    );
-
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-
-    border: 1px solid var(--color-border);
+  .panel { @apply rounded-panel border border-line bg-card; }
+  .panel-pad { @apply p-4 sm:p-5; }
+  .panel-heading { @apply border-b border-line px-4 py-4 text-sm font-semibold sm:px-5; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[.13em] text-muted-foreground; }
+  .brand { @apply flex min-w-0 items-center gap-3; }
+  .brand-icon { @apply grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground; }
+  .tile-icon { @apply inline-grid size-9 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary; }
+  .status-pill { @apply inline-flex w-fit items-center gap-2 rounded-full border border-current/30 bg-background px-2.5 py-1 text-xs font-medium; }
+  .status-dot { @apply size-1.5 shrink-0 rounded-full bg-current; }
+  .version-tag { @apply inline-flex max-w-full rounded-md border border-line bg-background px-2 py-1 text-xs text-muted-foreground wrap-anywhere; }
+  .text-link { @apply inline-flex min-h-8 items-center gap-2 rounded-sm text-sm font-semibold text-primary underline-offset-4 hover:underline; }
+  .btn-primary, .btn-secondary, .icon-button {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55;
   }
+  .btn-primary { @apply bg-primary text-primary-foreground hover:bg-primary/85; }
+  .btn-secondary { @apply border border-border/75 bg-secondary text-foreground hover:bg-surface; }
+  .icon-button { @apply min-w-10 px-2 text-muted-foreground hover:text-foreground; }
+  .field-label { @apply mb-2 block text-sm font-medium text-foreground; }
+  .field { @apply min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground disabled:opacity-60; }
+  .field[aria-invalid="true"] { @apply border-destructive; }
+  .alert { @apply rounded-lg border border-destructive/45 bg-destructive/10 p-3 text-sm text-destructive; }
+  .spinner { @apply size-4 shrink-0 animate-spin-request rounded-full border-2 border-current border-r-transparent; }
 
-  .glass-strong {
-    background-color: color-mix(
-      in srgb,
-      var(--color-surface) 85%,
-      transparent
-    );
-
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-
-    border: 1px solid var(--color-border);
+  .connect {
+    @apply mx-auto grid min-h-dvh max-w-[105rem] lg:grid-cols-[1.07fr_1fr];
   }
-
-  .glow-text {
-    text-shadow: 0 0 30px
-      color-mix(
-        in srgb,
-        var(--color-primary) 30%,
-        transparent
-      );
+  .connect-story {
+    @apply flex flex-col justify-between gap-8 border-b border-line p-5 sm:p-10 lg:min-h-dvh lg:border-r lg:border-b-0 lg:p-12 xl:p-16;
+    background-color: var(--color-sidebar);
+    background-image:
+      radial-gradient(ellipse at 20% 20%, color-mix(in srgb, var(--color-oi-blue) 15%, transparent), transparent 62%),
+      linear-gradient(var(--color-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-line) 1px, transparent 1px);
+    background-size: 100% 100%, 60px 60px, 60px 60px;
+    background-blend-mode: normal, soft-light, soft-light;
   }
+  .connect-story h1 { @apply mt-3 max-w-lg text-3xl leading-tight font-semibold tracking-tight sm:text-5xl xl:text-6xl; }
+  .connect-entry { @apply grid place-items-center px-4 py-7 sm:px-10 lg:py-10; }
+  .connection-card { @apply w-full max-w-md p-5 shadow-panel sm:p-8; }
+  .pipeline-preview { @apply mt-8 hidden max-w-sm space-y-0 sm:block; }
+  .pipeline-preview li { @apply relative flex items-center gap-3 border-l border-primary/40 py-2.5 pl-5 text-primary; }
+  .pipeline-preview strong { @apply block text-sm font-medium text-foreground; }
+  .pipeline-preview small { @apply block text-xs text-muted-foreground; }
 
-  .glow-border {
-    box-shadow: 0 0 30px
-      color-mix(
-        in srgb,
-        var(--color-primary) 12%,
-        transparent
-      );
-  }
-
-  .field {
-    @apply w-full rounded-xl border border-border
-      bg-background px-4 py-3 text-sm text-foreground
-      outline-none transition-colors
-      placeholder:text-muted-foreground
-      focus:border-primary focus:ring-2
-      focus:ring-primary/20
-      disabled:cursor-not-allowed disabled:opacity-50;
-  }
-
-  .btn-primary {
-    @apply inline-flex items-center justify-center
-      rounded-xl bg-primary px-5 py-3
-      font-semibold text-primary-foreground
-      transition-colors hover:bg-primary/85
-      focus-visible:outline-2
-      focus-visible:outline-offset-4
-      focus-visible:outline-primary
-      disabled:cursor-not-allowed disabled:opacity-50;
-  }
-
-  .btn-secondary {
-    @apply inline-flex items-center justify-center
-      rounded-xl border border-border
-      bg-secondary px-5 py-3
-      font-medium text-secondary-foreground
-      transition-colors hover:bg-secondary/80
-      focus-visible:outline-2
-      focus-visible:outline-offset-4
-      focus-visible:outline-primary
-      disabled:cursor-not-allowed disabled:opacity-50;
-  }
+  .workspace { @apply min-h-dvh lg:grid lg:grid-cols-[14.75rem_minmax(0,1fr)]; }
+  .skip-link { @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-card focus:p-3; }
+  .sidebar { @apply border-b border-line bg-sidebar lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-r lg:border-b-0; }
+  .sidebar-brand { @apply flex items-center justify-between gap-3 px-4 py-3.5 lg:px-5 lg:py-6; }
+  .menu-toggle { @apply lg:hidden; }
+  .sidebar-body { @apply hidden min-h-0 flex-1 flex-col justify-between gap-3 px-3 pb-4 lg:flex lg:overflow-y-auto lg:pt-5; }
+  .sidebar[data-open="true"] .sidebar-body { @apply flex; }
+  .nav-item { @apply flex min-h-10 items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-surface hover:text-foreground; }
+  .nav-item[aria-current="page"] { @apply border-primary/15 bg-primary/10 font-semibold text-primary; }
+  .sidebar-footer { @apply border-t border-line px-2 pt-4; }
+  .topbar { @apply flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-line bg-sidebar/60 px-4 py-2 sm:px-6 lg:px-8; }
+  .workspace-main { @apply mx-auto max-w-[94rem] px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-8; }
+  .page-header { @apply mb-6 flex flex-wrap items-end justify-between gap-4; }
+  .page-header h1 { @apply mt-1 text-3xl font-semibold tracking-tight sm:text-4xl; }
+  .page-header h1 + p { @apply mt-2 text-sm text-muted-foreground; }
+  .section-header { @apply mb-3 flex flex-wrap items-end justify-between gap-2; }
+  .section-header h2 { @apply text-lg font-semibold tracking-tight; }
+  .section-header p { @apply mt-0.5 text-xs text-muted-foreground; }
+  .dashboard-status { @apply grid gap-3 sm:grid-cols-2; }
+  .readiness { background-image: linear-gradient(120deg, color-mix(in srgb, var(--color-oi-blue) 12%, transparent), transparent 72%); }
+  .metrics-grid { @apply grid grid-cols-2 gap-3 xl:grid-cols-4; }
+  .metric { @apply min-w-0 p-3 sm:p-4; }
+  .metric svg { @apply mb-2 text-primary; }
+  .metric dt { @apply text-xs text-muted-foreground; }
+  .metric dd { @apply mt-1 text-xl font-semibold tabular-nums tracking-tight wrap-anywhere sm:text-2xl; }
+  .metric small { @apply text-xs font-medium text-muted-foreground; }
+  .metric dd.metric-range { @apply text-lg sm:text-xl; }
+  .charts-grid { @apply grid gap-3 sm:grid-cols-2 xl:grid-cols-3; }
+  .chart-plot { @apply mt-3 h-[220px] min-w-0; }
+  .history-state { @apply flex flex-col gap-3 p-5 text-sm text-muted-foreground sm:p-6; }
+  .skeleton { @apply h-8 w-full animate-pulse-row rounded-lg bg-surface; }
+  .skeleton:nth-child(3) { @apply w-11/12; }
+  .skeleton:nth-child(4) { @apply w-4/5; }
+  .table-scroll { @apply max-w-full overflow-x-auto; }
+  .table-scroll:focus-visible { outline-offset: -3px; }
+  .table-scroll table { @apply w-full min-w-[42rem] border-collapse text-left text-sm; }
+  .table-scroll thead { @apply bg-sidebar text-xs text-muted-foreground; }
+  .table-scroll tbody tr { @apply border-t border-line hover:bg-surface/55; }
+  .table-scroll td, .table-scroll th { @apply px-4 py-3 whitespace-nowrap sm:px-5; }
+  .table-scroll tbody th { @apply font-medium; }
+  .pagination { @apply flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-4 sm:px-5; }
+  .prediction-layout { @apply flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(16rem,19rem)]; }
+  .prediction-summary { @apply order-first xl:sticky xl:top-4 xl:order-none xl:self-start; }
+  .form-section { @apply p-4 sm:p-5; }
+  .form-section + .form-section { @apply border-t border-line; }
+  .result-panel { @apply border-primary/35; }
+  .detail-list { @apply grid text-sm; }
+  .detail-list > div { @apply grid gap-1 border-t border-line py-2.5; }
+  .detail-list dt { @apply text-xs text-muted-foreground; }
+  .detail-list dd { @apply font-medium wrap-anywhere; }
+  .model-layout { @apply grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]; }
+  .architecture { @apply mt-5 space-y-5; }
+  .architecture li { @apply relative flex items-start gap-3; }
+  .architecture-arrow { @apply absolute top-9 left-[11px] text-muted-foreground; }
 }
 
-/* Animations */
-
 @layer utilities {
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-      transform: translateY(12px);
-    }
-
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .animate-fade-in {
-    animation: fade-in 0.45s ease-out both;
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .animate-fade-in {
-      animation: none;
-    }
-
-    html {
-      scroll-behavior: auto;
-    }
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   }
 }

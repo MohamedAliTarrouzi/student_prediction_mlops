@@ -1,261 +1,139 @@
-import { useState } from "react";
-import type { FormEvent } from "react";
-
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Activity, Boxes, GraduationCap, History as HistoryIcon, LayoutDashboard, LogOut, Menu, X, Zap } from "lucide-react";
+import ConnectionScreen from "./pages/ConnectionScreen";
+import Dashboard from "./pages/Dashboard";
+import History from "./pages/History";
+import ModelDetails from "./pages/ModelDetails";
 import PredictionForm from "./components/PredictionForm";
+import { errorMessage, getHealth } from "./services/api";
+import type { Connection } from "./types";
 
-import { getHealth, getFeatures } from "./services/api";
+const routes = {
+  overview: { title: "Overview", icon: LayoutDashboard, hash: "#/" },
+  prediction: { title: "New prediction", icon: Zap, hash: "#/prediction" },
+  history: { title: "Prediction history", icon: HistoryIcon, hash: "#/history" },
+  model: { title: "Model details", icon: Boxes, hash: "#/model" },
+};
+type Route = keyof typeof routes;
+const routeNames: Route[] = ["overview", "prediction", "history", "model"];
 
-import type { FeaturesResponse } from "./types";
+function currentRoute(): Route {
+  return routeNames.find((route) => routes[route].hash === window.location.hash) ?? "overview";
+}
 
-interface Connection {
-  apiKey: string;
-  metadata: FeaturesResponse;
+function subscribeToRoute(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
 }
 
 export default function App() {
-  const [apiKey, setApiKey] = useState("");
-
   const [connection, setConnection] = useState<Connection | null>(null);
+  return connection
+    ? <Workspace connection={connection} onDisconnect={() => setConnection(null)} />
+    : <ConnectionScreen onConnect={setConnection} />;
+}
 
-  const [connecting, setConnecting] = useState(false);
-  const [error, setError] = useState("");
+function Workspace({ connection, onDisconnect }: { connection: Connection; onDisconnect: () => void }) {
+  const route = useSyncExternalStore(subscribeToRoute, currentRoute);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [health, setHealth] = useState({ checked: new Date(), error: "", pending: false });
+  const check = useRef<AbortController | null>(null);
+  const main = useRef<HTMLElement>(null);
+  const menu = useRef<HTMLButtonElement>(null);
 
-  async function handleConnect(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  useEffect(() => {
+    document.title = `${routes[route].title} | ScholarOps`;
+    main.current?.focus();
+  }, [route]);
 
-    const key = apiKey.trim();
+  useEffect(() => () => check.current?.abort(), []);
 
-    if (!key || connecting) return;
-
-    setConnecting(true);
-    setError("");
-
+  async function refreshHealth() {
+    if (check.current) return;
+    const controller = new AbortController();
+    check.current = controller;
+    setHealth((previous) => ({ ...previous, pending: true }));
     try {
-      const health = await getHealth();
-
-      if (!health.model_ready) {
-        throw new Error("The model is not ready.");
-      }
-
-      const metadata = await getFeatures(key);
-
-      setConnection({
-        apiKey: key,
-        metadata,
-      });
-
-      setApiKey("");
+      await getHealth(controller.signal);
+      if (!controller.signal.aborted) setHealth({ checked: new Date(), error: "", pending: false });
     } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Unable to connect to the API.",
-      );
+      if (!controller.signal.aborted) setHealth({ checked: new Date(), error: errorMessage(error), pending: false });
     } finally {
-      setConnecting(false);
+      check.current = null;
     }
   }
 
-  function handleDisconnect() {
-    setConnection(null);
-    setApiKey("");
-    setError("");
+  function closeMenu() {
+    setMenuOpen(false);
+    menu.current?.focus();
   }
 
   return (
-    <div className="min-h-screen">
-      {/* Header */}
-
-      <header className="glass-strong sticky top-0 z-20">
-        <div
-          className="mx-auto flex max-w-7xl flex-wrap
-          items-center justify-between gap-4 px-6 py-4"
-        >
-          <div>
-            <p
-              className="font-semibold tracking-tight
-              text-primary"
-            >
-              Student Performance
-            </p>
-
-            <p className="text-xs text-muted-foreground">MLOps Platform</p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <span
-              className="inline-flex items-center
-              gap-2 rounded-full border border-border
-              px-3 py-1.5 text-xs"
-            >
-              <span
-                className={`size-2 rounded-full ${
-                  connection ? "bg-success" : "bg-muted-foreground"
-                }`}
-              />
-
-              {connection ? "Connected" : "Not connected"}
-            </span>
-
-            {connection && (
-              <button
-                type="button"
-                onClick={handleDisconnect}
-                className="text-sm text-muted-foreground
-                  hover:text-foreground"
-              >
-                Disconnect
-              </button>
-            )}
+    <div className="workspace">
+      <a className="skip-link" href="#workspace-main" onClick={(event) => {
+        event.preventDefault();
+        main.current?.focus();
+      }}>Skip to content</a>
+      <aside className="sidebar" data-open={menuOpen} onKeyDown={(event) => {
+        if (event.key === "Escape" && menuOpen) closeMenu();
+      }}>
+        <div className="sidebar-brand">
+          <Brand />
+          <button ref={menu} type="button" className="icon-button menu-toggle" aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={menuOpen} aria-controls="workspace-navigation" onClick={() => setMenuOpen(!menuOpen)}>
+            {menuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+        <div id="workspace-navigation" className="sidebar-body">
+          <nav aria-label="Workspace">
+            <p className="eyebrow mb-3 px-3">Workspace</p>
+            {routeNames.map((id) => {
+              const item = routes[id];
+              return (
+                <a key={id} href={item.hash} className="nav-item" aria-current={route === id ? "page" : undefined}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    if (route === id) main.current?.focus();
+                  }}>
+                  <item.icon size={17} aria-hidden="true" />{item.title}
+                </a>
+              );
+            })}
+          </nav>
+          <div className="sidebar-footer">
+            <div className="flex items-center gap-2 text-sm"><Activity size={16} className="text-primary" aria-hidden="true" /> Local API session</div>
+            <button type="button" className="nav-item mt-2 w-full" onClick={onDisconnect}><LogOut size={16} aria-hidden="true" />Disconnect</button>
           </div>
         </div>
-      </header>
+      </aside>
 
-      {/* Main content */}
-
-      <main className="mx-auto max-w-7xl px-6 py-12">
-        <section className="mb-10 animate-fade-in">
-          <p
-            className="mb-3 text-xs font-semibold
-            uppercase tracking-[0.25em] text-primary"
-          >
-            Machine Learning Operations
-          </p>
-
-          <h1
-            className="text-4xl font-bold
-            tracking-tight sm:text-5xl"
-          >
-            Student Performance
-            <span className="glow-text block text-primary">Prediction</span>
-          </h1>
-
-          <p
-            className="mt-4 max-w-2xl leading-relaxed
-            text-muted-foreground"
-          >
-            Predict student exam scores using a versioned machine learning model
-            served through a secure REST API.
-          </p>
-        </section>
-
-        {!connection ? (
-          /* API connection */
-
-          <section
-            className="glass glow-border
-            max-w-lg rounded-panel p-6 sm:p-8"
-          >
-            <h2 className="text-xl font-semibold">
-              Connect to the prediction API
-            </h2>
-
-            <p
-              className="mt-2 text-sm
-              text-muted-foreground"
-            >
-              Enter your local API key to access the prediction service.
-            </p>
-
-            <form onSubmit={handleConnect} className="mt-6 space-y-4">
-              <div className="space-y-2">
-                <label htmlFor="api-key" className="block text-sm font-medium">
-                  API key
-                </label>
-
-                <input
-                  id="api-key"
-                  type="password"
-                  autoComplete="off"
-                  required
-                  disabled={connecting}
-                  className="field"
-                  placeholder="Enter your API key"
-                  value={apiKey}
-                  onChange={(event) => setApiKey(event.target.value)}
-                />
-              </div>
-
-              {error && (
-                <p role="alert" className="text-sm text-destructive">
-                  {error}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={connecting || !apiKey.trim()}
-                className="btn-primary w-full"
-              >
-                {connecting ? "Connecting..." : "Connect"}
-              </button>
-            </form>
-
-            <p
-              className="mt-4 text-xs
-              text-muted-foreground"
-            >
-              The API key is kept in application memory, not in local storage or
-              the source code.
-            </p>
-          </section>
-        ) : (
-          /* Connected application */
-
-          <div className="space-y-6">
-            <section className="grid gap-4 sm:grid-cols-3">
-              <div className="glass rounded-panel p-5">
-                <p className="text-sm text-muted-foreground">API connection</p>
-
-                <p
-                  className="mt-2 text-xl font-semibold
-                  text-success"
-                >
-                  Established
-                </p>
-              </div>
-
-              <div className="glass rounded-panel p-5">
-                <p className="text-sm text-muted-foreground">Model version</p>
-
-                <p
-                  className="mt-2 text-xl font-semibold
-                  text-primary"
-                >
-                  v{connection.metadata.model_version}
-                </p>
-              </div>
-
-              <div className="glass rounded-panel p-5">
-                <p className="text-sm text-muted-foreground">Input features</p>
-
-                <p
-                  className="mt-2 text-xl font-semibold
-                  text-primary"
-                >
-                  {connection.metadata.features.length}
-                </p>
-              </div>
-            </section>
-
-            <PredictionForm
-              apiKey={connection.apiKey}
-              features={connection.metadata.features}
-            />
+      <div className="min-w-0">
+        <header className="topbar">
+          <span className="flex min-w-0 items-center gap-2 text-sm"><span className="hidden text-muted-foreground sm:inline">Workspace /</span> {routes[route].title}</span>
+          <span className={health.error ? "status-pill text-warning" : "status-pill text-success"}>
+            <span className="status-dot" aria-hidden="true" />{health.error ? "Readiness check failed" : "Session connected"}
+          </span>
+        </header>
+        <main ref={main} id="workspace-main" tabIndex={-1} className="workspace-main">
+          {route === "overview" && <Dashboard connection={connection} revision={revision} health={health} refreshHealth={refreshHealth} />}
+          <div hidden={route !== "prediction"}>
+            <PredictionForm apiKey={connection.apiKey} features={connection.metadata.features}
+              onSaved={() => setRevision((previous) => previous + 1)} />
           </div>
-        )}
-      </main>
+          {route === "history" && <History key={revision} apiKey={connection.apiKey} />}
+          {route === "model" && <ModelDetails model={connection.model} />}
+        </main>
+      </div>
+    </div>
+  );
+}
 
-      {/* Footer */}
-
-      <footer
-        className="border-t border-border
-        px-6 py-6 text-center text-xs
-        text-muted-foreground"
-      >
-        Student Performance Prediction — MLOps Project. Educational
-        demonstration only.
-      </footer>
+function Brand() {
+  return (
+    <div className="brand">
+      <span className="brand-icon"><GraduationCap size={22} aria-hidden="true" /></span>
+      <div><span className="block font-bold tracking-tight">ScholarOps</span><span className="block text-xs text-muted-foreground">Student Performance MLOps</span></div>
     </div>
   );
 }
