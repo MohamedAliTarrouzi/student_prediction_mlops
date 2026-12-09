@@ -8,36 +8,78 @@
 
   --font-serif: "Playfair Display", Georgia, serif;
 
-  /* Lakeside Aurora Borealis */
+  /* Okabe-Ito */
 
-  --color-midnight: #1d1640;
-  --color-amethyst: #3d276f;
-  --color-deep-blue: #001d83;
-  --color-aurora: #39977f;
-  --color-mint: #b4dac3;
+  --color-oi-black: #000000;
+  --color-oi-orange: #e69f00;
+  --color-oi-sky: #56b4e9;
+  --color-oi-green: #009e73;
+  --color-oi-yellow: #f0e442;
+  --color-oi-blue: #0072b2;
+  --color-oi-vermillion: #d55e00;
+  --color-oi-purple: #cc79a7;
 
-  /* Semantic colors */
+  /* Paul Tol - Bright */
 
-  --color-background: #1d1640;
-  --color-foreground: #f2f0f5;
+  --color-tol-bright-1: #4477aa;
+  --color-tol-bright-2: #ee6677;
+  --color-tol-bright-3: #228833;
+  --color-tol-bright-4: #ccbb44;
+  --color-tol-bright-5: #66ccee;
+  --color-tol-bright-6: #aa3377;
+  --color-tol-bright-7: #bbbbbb;
 
-  --color-card: #241b49;
-  --color-surface: #29204d;
+  /* Paul Tol - Vibrant */
 
-  --color-primary: #b4dac3;
-  --color-primary-foreground: #1d1640;
+  --color-tol-vibrant-1: #ee7733;
+  --color-tol-vibrant-2: #0077bb;
+  --color-tol-vibrant-3: #33bbee;
+  --color-tol-vibrant-4: #ee3377;
+  --color-tol-vibrant-5: #cc3311;
+  --color-tol-vibrant-6: #009988;
+  --color-tol-vibrant-7: #bbbbbb;
 
-  --color-secondary: #3d276f;
-  --color-secondary-foreground: #ded3f7;
+  /* Paul Tol - Muted */
 
-  --color-muted: #30264e;
-  --color-muted-foreground: #b6afc8;
+  --color-tol-muted-1: #cc6677;
+  --color-tol-muted-2: #332288;
+  --color-tol-muted-3: #ddcc77;
+  --color-tol-muted-4: #117733;
+  --color-tol-muted-5: #88ccee;
+  --color-tol-muted-6: #882255;
+  --color-tol-muted-7: #44aa99;
+  --color-tol-muted-8: #999933;
+  --color-tol-muted-9: #aa4499;
 
-  --color-border: #554378;
+  /* Paul Tol - High contrast */
 
-  --color-success: #b4dac3;
-  --color-destructive: #fca5a5;
-  --color-highlight: #39977f;
+  --color-tol-contrast-blue: #004488;
+  --color-tol-contrast-yellow: #ddaa33;
+  --color-tol-contrast-red: #bb5566;
+
+  /* Semantic application colors */
+
+  --color-background: #10151c;
+  --color-foreground: #edf2f7;
+
+  --color-card: #19212b;
+  --color-surface: #202a36;
+
+  --color-primary: #56b4e9;
+  --color-primary-foreground: #10151c;
+
+  --color-secondary: #263747;
+  --color-secondary-foreground: #e7edf5;
+
+  --color-muted: #293440;
+  --color-muted-foreground: #a9b6c5;
+
+  --color-border: #627286;
+
+  --color-success: #44aa99;
+  --color-warning: #e69f00;
+  --color-destructive: #ee6677;
+  --color-highlight: #cc79a7;
 
   --radius-panel: 1rem;
 }
@@ -62,7 +104,7 @@
         ellipse at 85% 0%,
         color-mix(
           in srgb,
-          var(--color-aurora) 16%,
+          var(--color-primary) 8%,
           transparent
         ),
         transparent 45%
@@ -71,7 +113,7 @@
         ellipse at 0% 20%,
         color-mix(
           in srgb,
-          var(--color-deep-blue) 35%,
+          var(--color-tol-contrast-blue) 15%,
           transparent
         ),
         transparent 50%
@@ -132,17 +174,16 @@
     text-shadow: 0 0 30px
       color-mix(
         in srgb,
-        var(--color-aurora) 45%,
+        var(--color-primary) 30%,
         transparent
       );
   }
 
   .glow-border {
-    box-shadow:
-      0 0 30px
+    box-shadow: 0 0 30px
       color-mix(
         in srgb,
-        var(--color-aurora) 15%,
+        var(--color-primary) 12%,
         transparent
       );
   }
