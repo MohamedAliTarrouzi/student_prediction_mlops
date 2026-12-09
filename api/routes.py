@@ -4,13 +4,16 @@ from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
+    Path,
     Query,
-    Request
+    Request,
+    Response
 )
 
 from api.schemas import (
     StudentInput,
-    PredictionResponse
+    PredictionResponse,
+    ClearHistoryResponse
 )
 
 from api.model_service import (
@@ -194,5 +197,123 @@ def history(
             status_code=500,
             detail="Prediction history unavailable."
         ) from exc
-        
-    
+
+
+SQLITE_MAX_ID = 2**63 - 1
+
+
+@router.delete(
+    "/history/{prediction_id}",
+    status_code=204,
+    response_class=Response,
+    summary="Delete one saved prediction",
+    responses={
+        204: {"description": "Prediction deleted."},
+        404: {"description": "Prediction not found."}
+    }
+)
+def delete_prediction(
+    request: Request,
+    prediction_id: int = Path(
+        ge=1,
+        le=SQLITE_MAX_ID,
+        description="Positive SQLite prediction identifier."
+    )
+):
+
+    repository = (
+        request.app.state.prediction_repository
+    )
+
+    try:
+
+        deleted = repository.delete_prediction(
+            prediction_id
+        )
+
+    except Exception as exc:
+
+        logger.error(
+            "Prediction deletion failed: error_type=%s",
+            type(exc).__name__
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Prediction could not be deleted."
+        ) from exc
+
+    if not deleted:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Prediction not found."
+        )
+
+    logger.info(
+        "Prediction deleted: id=%s",
+        prediction_id
+    )
+
+    return Response(status_code=204)
+
+
+@router.delete(
+    "/history",
+    response_model=ClearHistoryResponse,
+    summary="Delete every saved prediction",
+    description=(
+        "Permanently deletes all prediction history records. "
+        "The query parameter `confirm=true` is required; any other "
+        "value is rejected with HTTP 400. Prediction identifiers are "
+        "not reused after clearing."
+    ),
+    responses={
+        400: {"description": "Explicit confirmation missing."}
+    }
+)
+def clear_history(
+    request: Request,
+    confirm: bool = Query(
+        description=(
+            "Must be true to confirm permanent deletion "
+            "of all prediction history."
+        )
+    )
+):
+
+    if not confirm:
+
+        raise HTTPException(
+            status_code=400,
+            detail="Set confirm=true to delete all prediction history."
+        )
+
+    repository = (
+        request.app.state.prediction_repository
+    )
+
+    try:
+
+        deleted_count = repository.clear_predictions()
+
+    except Exception as exc:
+
+        logger.error(
+            "History clearing failed: error_type=%s",
+            type(exc).__name__
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Prediction history could not be cleared."
+        ) from exc
+
+    logger.warning(
+        "Prediction history cleared: deleted_count=%s",
+        deleted_count
+    )
+
+    return ClearHistoryResponse(
+        deleted_count=deleted_count
+    )

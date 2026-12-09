@@ -84,3 +84,8 @@ class PredictionResponse(BaseModel):
     model_version: str
 
     inference_ms: float = Field(ge=0)
+
+
+class ClearHistoryResponse(BaseModel):
+
+    deleted_count: int = Field(ge=0)

@@ -136,3 +136,41 @@ class PredictionRepository:
             )
             for row in rows
         ]
+
+    def delete_prediction(
+        self,
+        prediction_id: int
+    ) -> bool:
+
+        """Delete one prediction row. Returns False when it does not exist."""
+
+        if not 1 <= prediction_id <= 2**63 - 1:
+
+            raise ValueError(
+                "Invalid prediction identifier."
+            )
+
+        with self._connect() as connection:
+
+            cursor = connection.execute(
+                "DELETE FROM predictions WHERE id = ?",
+                (prediction_id,)
+            )
+
+            return cursor.rowcount == 1
+
+    def clear_predictions(self) -> int:
+
+        """Delete every prediction row in one transaction.
+
+        The table and its AUTOINCREMENT sequence are preserved, so
+        identifiers are never reused after a clear.
+        """
+
+        with self._connect() as connection:
+
+            cursor = connection.execute(
+                "DELETE FROM predictions"
+            )
+
+            return max(cursor.rowcount, 0)
