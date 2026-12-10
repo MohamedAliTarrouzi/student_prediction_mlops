@@ -2,9 +2,9 @@
 
 An academic, two-person project demonstrating the end-to-end machine learning lifecycle through student exam-score prediction. It builds on the team's earlier student prediction application, using a new dataset and an MLOps-oriented architecture.
 
-**Current checkpoint (9 December 2026): Phases 1–11 and Phase 14 core objectives verified. FastAPI + SQLite, versioned REST endpoints, API-key authentication, CORS, rate limiting, 43 passing tests and HTTP benchmarking are complete for the local demo. Phase 16.1 is in progress: resume at Step 16.1.2 (TypeScript interfaces), then Step 16.1.3 (API service layer).**
+**Current checkpoint (10 December 2026):** the full application stack is implemented and verified locally — FastAPI backend with prediction-history deletion, ScholarOps React web app, React Native (Expo) mobile app, SHAP explainability, Fairlearn audit and model card, Docker/Compose, Prefect and Node-RED monitoring, GitHub Actions CI and a local kind Kubernetes deployment. Verified totals: **73 backend tests** (55 independent of private artifacts), **25 web tests**, web build + lint, mobile type check. The approved champion (`student_performance_regressor` v1, alias `champion`), DVC pipeline, parameters and original final-test report were not changed. See [PROGRESS.md](PROGRESS.md) for evidence and [DEMO.md](DEMO.md) for the presentation walkthrough.
 
-The original final test report is tracked at `30d5569`. The latest verified remote implementation checkpoint is [`3625699`](https://github.com/MohamedAliTarrouzi/student_prediction_mlops/commit/3625699bd9db3f890199cef0a9555609888f6eee) — `test(api): add integration tests and HTTP performance benchmark`. The student reports stopping at the React TypeScript interface step; local scaffold/interface completion and the next frontend commit have not yet been verified. No precise overall completion percentage is claimed.
+Commits after `0cc4454` are local until pushed by the team.
 
 ## Objectives
 
@@ -13,7 +13,7 @@ The original final test report is tracked at `30d5569`. The latest verified remo
 - Compare scikit-learn baselines, H2O AutoML, FLAML and Orange visual workflows; track experiments and register the selected model with MLflow.
 - Automate training, evaluation, quality gates and monitoring with DVC, MLflow Projects, Prefect and Node-RED.
 - Explain predictions and examine model fairness using XAI and Fairlearn.
-- Expose predictions through a secure FastAPI service, a React + TypeScript web frontend, a mandatory React Native + TypeScript mobile application (Expo planned) and SQLite prediction history.
+- Expose predictions through a secure FastAPI service, a React + TypeScript web frontend, a mandatory React Native + TypeScript mobile application (Expo) and SQLite prediction history.
 - Package the application with Docker and demonstrate local Kubernetes deployment using kind and kubectl.
 - Add automated tests, reproducible deployment and, where useful, GitHub Actions CI/CD.
 
@@ -57,7 +57,7 @@ A conventional pass threshold of 50 would yield only one class, so the project u
 
 | Component | Technology | Status |
 |---|---|---|
-| Source control | Git, GitHub | Active; implementation committed and pushed |
+| Source control | Git, GitHub | Active; latest milestones committed locally |
 | Data/pipeline versioning | DVC | Three stages, isolated experiments, local remote sync and LF fix verified |
 | Tracking | MLflow + SQLite | Baselines, AutoML, nested project runs and test evaluation logged |
 | Data preparation | pandas, NumPy, scikit-learn, PyYAML | Verified |
@@ -65,16 +65,16 @@ A conventional pass threshold of 50 would yield only one class, so the project u
 | AutoML | H2O, FLAML, LightGBM | Completed |
 | Visual ML | H2O Flow, Orange | Workflows saved and tracked |
 | Model lifecycle | MLflow Projects, Registry, Serving | Quality gates, champion v1 and local REST benchmark verified |
-| XAI/fairness | SHAP, Fairlearn; LIME/PDP/ICE as scope permits | Planned |
-| Workflow automation | Prefect, Node-RED | Planned |
-| Backend | FastAPI, Pydantic, Uvicorn | Core API verified; champion loaded at startup |
-| Application storage | SQLite | Prediction persistence and pagination verified; separate from MLflow DB |
-| Web client | React + TypeScript + Vite | In progress; interface checkpoint, browser/build verification pending |
-| Mobile client | React Native + TypeScript + Expo (planned) | Mandatory; not started |
-| Security | Input validation, API keys, CORS, rate limiting, safe logging | Core controls tested; HTTPS and container hardening pending |
-| Containerization | Docker, Docker Compose | CLI installed; deployment unverified |
-| Orchestration | Kubernetes, kind, kubectl | Local deployment planned |
-| Testing/CI | pytest, GitHub Actions | 43 backend tests passed; CI and client tests pending |
+| XAI/fairness | SHAP 0.49.1, Fairlearn 0.15.0, permutation importance, PDP/ICE | Reports generated and verified (`reports/xai`, `reports/fairness`, `reports/MODEL_CARD.md`) |
+| Workflow automation | Prefect 3.9.6, Node-RED 4 | Read-only monitoring flows executed and verified |
+| Backend | FastAPI, Pydantic, Uvicorn | Verified, incl. history deletion and `/v1/insights` |
+| Application storage | SQLite | Persistence, pagination and deletion verified; separate from MLflow DB |
+| Web client | React 19 + TypeScript + Vite + Tailwind v4 | Implemented; build, lint and 25 tests pass |
+| Mobile client | React Native 0.88 + Expo SDK 58 + TypeScript | Implemented; type check, expo-doctor and web bundle pass; API client verified live; native device run not verified |
+| Security | Validation, API key, CORS, rate limiting, safe logging, non-root containers | Verified locally; HTTPS and per-user authorization not implemented |
+| Containerization | Docker, Docker Compose | Built and verified (parity, deletion, persistence) |
+| Orchestration | Kubernetes (kind v0.33, kubectl v1.34) | Deployed and verified locally (probes, PVC, pod recovery) |
+| Testing/CI | pytest, Vitest, GitHub Actions | Local suites pass; CI workflow written, not yet run on GitHub |
 
 TP12 cloud deployment is excluded. Orange is implemented in place of KNIME, subject to instructor acceptance. Flask/Django and additional exercises remain conditional on the grading rubric.
 
@@ -93,10 +93,11 @@ MLflow Project -> DVC repro -> candidate + lineage -> validation quality gate
     FAIL -> reject; log evidence; do not register
 
 Champion v1 -> FastAPI :8000 + SQLite [verified]
-            -> React TypeScript :5173 [in progress]
-            -> React Native TypeScript / Expo [planned]
-Next: finish both clients; SHAP / Fairlearn; Prefect / Node-RED;
-      Docker Compose / local Kubernetes; CI and final documentation
+            -> React TypeScript web :5173 [verified]
+            -> React Native / Expo mobile [verified: type check + live API client]
+            -> SHAP + Fairlearn reports, model card [verified]
+            -> Prefect + Node-RED monitoring [verified]
+            -> Docker Compose :8000/:8088, kind Kubernetes [verified]
 ```
 
 DVC manages reproducible computation and artifacts; MLflow records the model lifecycle. Candidate training reads only `train.csv`, and routine evaluation reads only `validation.csv`. The orchestration layer logs results even when DVC skips unchanged stages. Final evaluation and registration are explicit, separate commands, not routine DVC stages.
@@ -212,6 +213,13 @@ The model service resolves the configured `champion` alias through MLflow, loads
 | GET | `/v1/features` | `X-API-Key` | Ordered field names, integer bounds, fitted categorical options |
 | POST | `/v1/predict` | `X-API-Key` | Validate 19 inputs, predict, persist and return HTTP 201 |
 | GET | `/v1/history?limit=20&offset=0` | `X-API-Key` | Latest records first; limit 1–100 and nonnegative offset |
+| DELETE | `/v1/history/{prediction_id}` | `X-API-Key` | Delete one record: 204, or 404 if absent; ID must be 1…2^63−1 (else 422) |
+| DELETE | `/v1/history?confirm=true` | `X-API-Key` | Delete all records: 200 `{"deleted_count": n}`; missing confirm → 422, `confirm=false` → 400 |
+| GET | `/v1/insights` | `X-API-Key` | Read-only summaries of the offline XAI/fairness reports and recorded final test |
+
+Deletion uses parameterized, transactional SQLite statements on the `predictions` table only; the database file, schema and AUTOINCREMENT sequence are preserved (IDs are never reused). Deletions are logged by ID/count only. **Limitation:** one shared API key means any key holder can read and delete all history — suitable for an authorized local operator demo, not for per-user ownership or role-based access control.
+
+**Update (10 December 2026):** the backend suite now has 73 tests (adds 26 deletion/insights tests and 4 exported-model integrity tests); see the test table below.
 
 All 43 backend tests passed in 12.13 seconds (11 schema, 8 model service, 8 database, 1 rate limiter and 15 HTTP integration tests). The HTTP integration tests use a controlled model substitute and temporary SQLite database; the model service tests and live HTTP benchmark verify the actual champion. The live smoke test passed authentication, feature metadata, prediction parity, history, input rejection, pagination and CORS checks. `dvc status` remained up to date and `python -m pip check` reported no broken requirements. One non-blocking Starlette warning advises replacing `httpx` with `httpx2` for TestClient; no dependency upgrade was performed.
 
@@ -224,78 +232,40 @@ All 43 backend tests passed in 12.13 seconds (11 schema, 8 model service, 8 data
 
 Both benchmarks used 30 sequential measured requests after 3 warm-ups, reusing the first validation record. All FastAPI requests returned version 1 and the reference score `69.02486979834691` within the stated tolerance. FastAPI HTTP latency includes request validation, inference, SQLite persistence and response/network overhead; `inference_ms` measures the fitted pipeline's `predict()` call only. These are separate local runs, not a controlled concurrent load test or a production SLA. The API benchmark creates 33 demonstration history records; it does not retrain or access the final test split. Report: `reports/api_benchmark.json` (2026-12-09 18:35 UTC).
 
-The shared API key and history are intended for a trusted local demonstration, not per-user production authorization. HTTPS, shared/distributed rate limiting, multi-replica database design and non-root containers remain outstanding. Use synthetic/demo inputs; do not send real student information over plain HTTP.
+The shared API key and history are intended for a trusted local demonstration, not per-user production authorization. HTTPS, shared/distributed rate limiting and a multi-replica database design remain outstanding (non-root containers were added on 10 December 2026). Use synthetic/demo inputs; do not send real student information over plain HTTP.
 
 ## Project structure
 
 ```text
 student_prediction_mlops/
-├── .dvc/                         # configuration, local cache
-├── .gitattributes                # LF text convention
-├── data/
-│   ├── raw/
-│   │   ├── StudentPerformanceFactors.csv      # DVC-managed
-│   │   └── StudentPerformanceFactors.csv.dvc  # tracked metadata
-│   └── processed/                # train.csv, validation.csv, test.csv (DVC)
-├── src/
-│   ├── preprocessing.py
-│   └── modeling.py
-├── scripts/
-│   ├── inspect_data.py
-│   ├── prepare_data.py
-│   ├── test_mlflow.py
-│   ├── train_baseline.py
-│   ├── train_h2o.py
-│   ├── train_flaml.py
-│   ├── train_candidate.py
-│   ├── evaluate.py
-│   ├── quality_gate.py
-│   ├── run_project.py
-│   ├── final_evaluation.py
-│   ├── register_model.py
-│   ├── benchmark_serving.py
-│   └── benchmark_api.py
-├── models/candidate.joblib       # DVC output; not committed directly
+├── .github/workflows/ci.yml      # backend, web and mobile checks
+├── api/                          # FastAPI app (routes incl. deletion + insights)
+├── src/                          # feature schema, preprocessing, modeling
+├── scripts/                      # data, training, evaluation (unchanged) +
+│   ├── champion_loader.py        #   read-only champion access
+│   ├── explain_model.py          #   SHAP / permutation / PDP-ICE
+│   ├── audit_fairness.py         #   Fairlearn regression audit
+│   └── export_champion.py        #   checksummed export for containers
+├── tests/                        # pytest (conftest marks artifact-dependent tests)
+├── frontend/                     # ScholarOps web (React + Vite + Tailwind), Dockerfile
+├── mobile/                       # ScholarOps mobile (Expo + React Native)
+├── workflows/                    # Prefect flow, Node-RED flow
+├── deployment/
+│   ├── kubernetes/               # kind manifests
+│   ├── requirements-api-docker.txt
+│   └── model/                    # exported champion package (git-ignored)
 ├── reports/
-│   ├── validation_metrics.json
-│   ├── final_test_metrics.json
-│   ├── api_benchmark.json
-│   ├── h2o_flow/student_prediction_automl.flow
-│   └── orange/student_performance.ows
-├── api/
-│   ├── __init__.py
-│   ├── config.py
-│   ├── schemas.py
-│   ├── model_service.py
-│   ├── database.py
-│   ├── security.py
-│   ├── routes.py
-│   └── main.py
-├── tests/
-│   ├── test_schemas.py
-│   ├── test_model_service.py
-│   ├── test_database.py
-│   ├── test_security.py
-│   └── test_api.py
-├── database/                     # local, ignored
-│   ├── mlflow.db                 # tracking and model registry
-│   └── students.db               # prediction history
-├── frontend/                     # local WIP; React + TypeScript (not yet audited)
-├── .env.example                  # tracked configuration template
-├── .env                          # private, ignored
-├── mlartifacts/                   # local, ignored
-├── params.yaml
-├── dvc.yaml                       # prepare -> train -> evaluate
-├── dvc.lock
-├── MLproject
-├── python_env.yaml
-├── requirements.txt
-├── requirements-api.txt
-├── README.md
-└── PROGRESS.md                   # separate checkpoint; add only after review
+│   ├── xai/  fairness/  MODEL_CARD.md
+│   ├── final_test_metrics.json  validation_metrics.json  api_benchmark.json
+│   └── h2o_flow/  orange/
+├── Dockerfile  compose.yaml  .dockerignore  pytest.ini
+├── data/  database/  mlartifacts/  models/   # DVC / local, not committed
+├── dvc.yaml  dvc.lock  params.yaml  MLproject
+├── requirements.txt  requirements-api.txt  requirements-xai.txt
+├── README.md  PROGRESS.md  DEMO.md
 ```
 
-`api/` and `tests/` are implemented and tracked. `frontend/` is a reported local work in progress, not yet visible on GitHub at the audit. `mobile/`, automation and deployment files remain planned. Local/empty directories may not appear in a clone. `PROGRESS.md` was not present on remote `main` at the audit; it may be kept as a separate local/project checkpoint or committed after review. Do not commit virtual environments, secrets, local databases, DVC cache, managed CSVs or MLflow artifacts directly.
+Do not commit virtual environments, secrets, local databases, DVC cache, managed CSVs, MLflow artifacts or the exported model package.
 
 ## Getting started (Windows PowerShell)
 
@@ -503,20 +473,78 @@ dvc status
 
 The complete tests require the original MLflow store and DVC-managed data; the isolated HTTP, security and database tests can run without the registry or CSV files, given compatible imports/dependencies. The API benchmark uses the live server and adds 33 demo history entries; rerunning it overwrites the report with new timings. Expected reference score: `69.02486979834691`. Do not rerun training or final test evaluation just to start the backend.
 
-### React TypeScript frontend (in progress)
+### ScholarOps web application
 
-Node.js 24.13.1 and npm 11.21.3 were verified. The student stopped at Step 16.1.2, defining interfaces in `frontend/src/types.ts`. The scaffold and interface file are not yet verified on GitHub. If the scaffold already exists, do not recreate it. Otherwise, from the repository root:
+React 19 + TypeScript + Vite + Tailwind CSS v4 (single stylesheet `src/index.css`, Okabe–Ito / Paul Tol palettes), Axios, Lucide, Recharts. Pages: API connection, Overview (readiness, metrics, charts), New prediction (19 fields generated from `/v1/features`), Prediction history (per-row delete, **Clear history** requiring the typed word `DELETE`, pagination correction after deletion), Model details, and **Responsible AI** (offline SHAP + fairness evidence from `/v1/insights`, explicitly not live explanations). The API key is typed at runtime and held in memory only.
 
 ```powershell
-npm create vite@latest frontend -- --template react-ts
+# terminal 1 — MLflow (holds the champion)
+mlflow server --backend-store-uri sqlite:///database/mlflow.db --artifacts-destination ./mlartifacts --host 127.0.0.1 --port 5000
+# terminal 2 — API
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+# terminal 3 — web
 cd frontend
-npm install
-npm run dev -- --port 5173 --strictPort
+npm.cmd ci
+npm.cmd run dev            # http://localhost:5173
+npm.cmd run build; npm.cmd run lint; npm.cmd run test
 ```
 
-Use `npm ci` instead of `npm install` for a later clone with a valid committed `package-lock.json`. The intended browser origin is `http://localhost:5173` (already allowed by the backend template). The next files are `frontend/src/api.ts` (typed fetch client with `VITE_API_URL`, timeout and error handling), `App.tsx` (runtime key entry, dynamic 19-feature form, score and history) and `index.css` (responsive styling). Do not embed the API key in `VITE_*` variables, client code, or committed config. The key should be entered at runtime and held in memory for the local demo.
+### ScholarOps mobile application (Expo)
 
-After implementation, run `npm run build` and `npm run lint` from `frontend/` and verify that the first validation sample returns the reference prediction and creates a history record. These checks are pending; the dashboard is not yet functional. React Native + Expo + TypeScript will reuse the same backend contract; native devices need a reachable backend address, not necessarily localhost.
+See [mobile/README.md](mobile/README.md). Same screens and contract as the web app (shared `types.ts`), history deletion included, API base URL configurable on the connection screen, API key in memory only (never an `EXPO_PUBLIC_` variable).
+
+```powershell
+python -m uvicorn api.main:app --host 0.0.0.0 --port 8000   # reachable from the phone; trusted LAN only
+cd mobile
+npm.cmd ci
+npx.cmd expo start           # scan with Expo Go (SDK 58); or: npx.cmd expo start --web
+```
+
+Base URL: Android emulator `http://10.0.2.2:8000` (the emulator's alias for the host — not `10.0.0.2`), phone `http://<computer-LAN-IP>:8000`, browser `http://127.0.0.1:8000`. Allow Python through Windows Firewall on **Private** networks only (or a narrow inbound rule for TCP 8000, Private profile); never disable the firewall or expose the API to the internet. For Expo web, keep `http://localhost:8081` in `STUDENT_CORS_ORIGINS`.
+
+### Explainability and fairness reports
+
+Install the pinned extras once (adds SHAP/Fairlearn without changing numpy/pandas/scikit-learn): `python -m pip install -r requirements-xai.txt`. With MLflow running:
+
+```powershell
+$env:MLFLOW_TRACKING_URI = "http://127.0.0.1:5000"
+python -m scripts.explain_model    # -> reports/xai/   (SHAP global + local, permutation, coefficients, PDP/ICE)
+python -m scripts.audit_fairness   # -> reports/fairness/ (Fairlearn MetricFrame, bootstrap CIs)
+```
+
+Both load registered version 1 read-only, use the **validation** split only, and abort unless the first validation row reproduces `69.02486979834691`. Results: [XAI report](reports/xai/XAI_REPORT.md), [fairness report](reports/fairness/FAIRNESS_REPORT.md), [model card](reports/MODEL_CARD.md). Key findings: SHAP additivity holds on all 661 rows (max error 1.4e-14); Attendance and Hours_Studied dominate; Gender has negligible influence; female MAE 0.72 vs male 0.38 with overlapping intervals; the model directly uses Family_Income and Learning_Disabilities.
+
+### Docker Compose
+
+```powershell
+$env:MLFLOW_TRACKING_URI = "http://127.0.0.1:5000"
+python -m scripts.export_champion    # copies registry v1 (no refit) + SHA-256 checksums + parity check
+docker compose up --build -d         # API http://localhost:8000, web http://localhost:8088
+docker compose ps
+docker compose down                  # history persists in the scholarops-history volume
+```
+
+Stop the development API first (both use port 8000) or set `$env:API_HOST_PORT = "8002"` before building. Port 8080 is avoided because an Oracle TNS listener occupies it on the development machine. Images run as non-root, contain no `.env`, databases, data or model binaries, and have health checks. Verified: exact reference prediction, deletion semantics, history surviving a container restart, CORS for the web origin.
+
+### Monitoring workflows and Kubernetes
+
+- Prefect and Node-RED: [workflows/README.md](workflows/README.md) (isolated `.venv-workflows`; read-only checks; verified pass, alert and failure paths).
+- Kubernetes (kind): [deployment/kubernetes/README.md](deployment/kubernetes/README.md) (verified deployment, probes, PVC and pod recovery).
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs on push/PR: backend pytest (registry- and DVC-dependent tests are **skipped with an explicit reason**, never counted as passed; no training), web `npm ci` + lint + build + Vitest, mobile `npm ci` + `tsc --noEmit`. Simulated locally on a clean checkout without data, `.env` or registry: **55 passed, 18 skipped**. The workflow has not yet run on GitHub. Full integration (all 73 tests) requires the local MLflow store and `dvc pull`.
+
+### Test results (10 December 2026)
+
+| Suite | Result |
+|---|---|
+| Backend `python -m pytest` (with registry + data) | **73 passed**, 1 Starlette/httpx deprecation warning |
+| Backend, CI conditions (no data/registry) | 55 passed, 18 skipped with reasons |
+| Web `npm ci` / build / lint / Vitest (clean copy) | pass / pass / pass / **25 passed** (3 files) |
+| Mobile `npm ci` / `tsc --noEmit` / `expo-doctor` / web export | pass / pass / 20 of 20 checks / bundles |
+| Live API (real champion, temporary DB) | reference prediction exact; delete 204→404; clear 200; 401/422 enforced |
+| Docker Compose / kind | parity exact, deletion, persistence (volume / PVC + pod replacement) |
 
 ### Visual workflows
 
@@ -530,14 +558,14 @@ Open `reports/orange/student_performance.ows` in the standalone Orange applicati
 | 4–7 | MLflow Tracking, scikit-learn, H2O AutoML/Flow, FLAML | Complete for local demo |
 | 8 | DVC train/evaluate, experiments and LF consistency | Verified |
 | 9 | MLflow Projects, nested runs and quality gates | PASS/FAIL and reload verified |
-| 10 | Final test, Registry version 1 and champion alias | Verified; second version/rollback pending |
-| 11 | MLflow Serving and inference benchmark | Verified locally; invalid-input and concurrent tests pending |
-| 12 | Prefect and Node-RED | Pending |
-| 13 | SHAP, fairness and model card | Pending |
-| 14 | FastAPI, Pydantic, SQLite, security and API tests | Core local backend verified (43 tests); HTTPS/container hardening pending |
-| 15 | Docker, Compose and local Kubernetes | Pending |
-| 16 | React TypeScript web and mandatory React Native TypeScript mobile (Expo) | Web in progress at 16.1.2; mobile pending |
-| 17 | Automated tests, GitHub Actions, integration and documentation | Backend tests complete; CI, end-to-end clients and final documentation pending |
+| 10 | Final test, Registry version 1 and champion alias | Verified; second version/rollback not done |
+| 11 | MLflow Serving and inference benchmark | Verified locally |
+| 12 | Prefect and Node-RED | Read-only monitoring verified (not continuous training) |
+| 13 | SHAP, fairness and model card | Verified (validation split) |
+| 14 | FastAPI, Pydantic, SQLite, security and API tests | Verified, incl. history deletion (73 tests) |
+| 15 | Docker, Compose and local Kubernetes | Verified locally |
+| 16 | React web and React Native mobile (Expo) | Web verified; mobile verified except on a physical device/emulator |
+| 17 | Tests, GitHub Actions, integration and documentation | Local suites pass; CI not yet run on GitHub |
 
 Orange visual workflow is also complete and tracked. KNIME is deferred on the assumption that Orange satisfies the visual-tool requirement. Flask/Django, extra XAI methods and additional AutoML budget experiments are lower priority unless explicitly required by the instructor. TP12 cloud deployment is explicitly out of scope. Project milestones are distinct from completing every individual TP exercise.
 
@@ -547,6 +575,12 @@ Use feature branches, small commits and pull requests. Pull the latest code befo
 
 The MLflow tracking store (`database/mlflow.db`) is separate from the application database (`database/students.db`). Model artifacts live in the MLflow artifact directory rather than the SQLite metadata store. Shared DVC and MLflow storage arrangements, dependency locking and application-level privacy/fairness safeguards are still open tasks.
 
-## Current implementation priorities
+## Known limitations and unverified items
 
-Resume at Step 16.1.2: verify `frontend/src/types.ts` is saved; if complete, continue directly with Step 16.1.3 (`frontend/src/api.ts`). Finish and verify React, then implement the mandatory React Native application. Next: SHAP/Fairlearn and model card, Prefect/Node-RED, Docker/Compose/kind, CI and final documentation. Registry rollback, HTTPS and portable reproduction remain outstanding. Keep the approved champion, DVC pipeline and final test isolation intact. See `PROGRESS.md` for detailed evidence and handoff.
+- **Not verified:** the mobile app on a physical phone or Android emulator (only type check, expo-doctor, web bundling and a live run of its API client/form logic); the CI workflow on GitHub runners; the web UI through a real browser in this session (verified by build, 25 component tests and live API calls).
+- One shared API key, no per-user accounts or roles; plain HTTP for local use only; in-memory, per-process rate limiting.
+- SQLite history ⇒ one API replica; Kubernetes is a local kind demonstration only.
+- Docker/Kubernetes load an exported, checksummed copy of registry v1 because the MLflow 3 server rejects the `host.docker.internal` Host header unless started with `--allowed-hosts`; registry loading remains the application default.
+- The Prefect monitor flagged real latency outliers on the development history (p95 115.8 ms > 100 ms); see `workflows/README.md`.
+- Dataset reported to be synthetic, provenance unverified; the model directly uses Family_Income and Learning_Disabilities (see the model card).
+- Registry rollback/second version, drift monitoring and continuous training are not implemented. TP12 cloud deployment is out of scope.

@@ -35,3 +35,12 @@ npm.cmd run test
 ```
 
 Component tests mock HTTP responses and do not require MLflow or SQLite. The dashboard summarizes up to 20 retrieved records. The history endpoint returns no total count, so pagination uses an additional record to determine whether a next page is available. The charts describe saved predictions and inference timings. Model accuracy requires labeled evaluation data.
+
+## History management and Responsible AI
+
+- **Prediction history** offers a delete action on every row and a **Clear history** button. Single deletion asks for confirmation; clearing everything requires typing `DELETE`. Both call the API (`DELETE /v1/history/{id}`, `DELETE /v1/history?confirm=true`) and then reload from SQLite — records are never removed only from React state. A record already deleted elsewhere (HTTP 404) is reported and the list refreshes; deleting the last record on a page moves back one page. A displayed prediction result switches to "Deleted from history" once its record is removed.
+- **Responsible AI** shows the offline SHAP and Fairlearn summaries served by `GET /v1/insights`. They describe the registered model on the validation split, not the predictions made in this workspace.
+
+## Container
+
+`Dockerfile` builds the app and serves it with unprivileged nginx on port 8080 (`nginx.conf` handles SPA routes). The browser-visible API address is a build argument: `docker build --build-arg VITE_API_BASE_URL=http://localhost:8000 -t scholarops-web:local .` — see the root `compose.yaml`.
