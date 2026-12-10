@@ -1,0 +1,160 @@
+{
+  "generated_at": "2026-12-09T23:59:29.843038+00:00",
+  "model_name": "student_performance_regressor",
+  "model_version": "1",
+  "model_uri": "models:/student_performance_regressor/1",
+  "algorithm": "LinearRegression",
+  "explainer": "shap.LinearExplainer (shap 0.49.1), interventional, independent masker",
+  "data": {
+    "explained_split": "validation",
+    "explained_rows": 661,
+    "background_split": "train (random sample)",
+    "background_rows": 500,
+    "background_random_state": 42,
+    "test_set_used": false
+  },
+  "transformed_feature_count": 43,
+  "original_feature_count": 19,
+  "baseline_score": 67.22156577167459,
+  "additivity": {
+    "max_absolute_error_all_rows": 1.4210854715202004e-14,
+    "tolerance": 1e-06,
+    "passed": true
+  },
+  "reference_parity": {
+    "reference_prediction": 69.02486979834691,
+    "reproduced_prediction": 69.02486979834691,
+    "absolute_difference": 0.0,
+    "tolerance": 1e-06,
+    "passed": true
+  },
+  "global_importance": [
+    {
+      "feature": "Attendance",
+      "type": "numerical",
+      "mean_abs_shap": 1.9195234337273064
+    },
+    {
+      "feature": "Hours_Studied",
+      "type": "numerical",
+      "mean_abs_shap": 1.442383509271779
+    },
+    {
+      "feature": "Previous_Scores",
+      "type": "numerical",
+      "mean_abs_shap": 0.6122308948183933
+    },
+    {
+      "feature": "Parental_Involvement",
+      "type": "categorical",
+      "mean_abs_shap": 0.551064887390295
+    },
+    {
+      "feature": "Access_to_Resources",
+      "type": "categorical",
+      "mean_abs_shap": 0.5369439843260292
+    },
+    {
+      "feature": "Tutoring_Sessions",
+      "type": "numerical",
+      "mean_abs_shap": 0.49434683652305406
+    },
+    {
+      "feature": "Parental_Education_Level",
+      "type": "categorical",
+      "mean_abs_shap": 0.34397451716200683
+    },
+    {
+      "feature": "Family_Income",
+      "type": "categorical",
+      "mean_abs_shap": 0.33771419362819155
+    },
+    {
+      "feature": "Peer_Influence",
+      "type": "categorical",
+      "mean_abs_shap": 0.3096717838587077
+    },
+    {
+      "feature": "Distance_from_Home",
+      "type": "categorical",
+      "mean_abs_shap": 0.3059881928422457
+    },
+    {
+      "feature": "Extracurricular_Activities",
+      "type": "categorical",
+      "mean_abs_shap": 0.2856246592781629
+    },
+    {
+      "feature": "Motivation_Level",
+      "type": "categorical",
+      "mean_abs_shap": 0.27091078914702815
+    },
+    {
+      "feature": "Teacher_Quality",
+      "type": "categorical",
+      "mean_abs_shap": 0.2404287457515894
+    },
+    {
+      "feature": "Learning_Disabilities",
+      "type": "categorical",
+      "mean_abs_shap": 0.1662436865168114
+    },
+    {
+      "feature": "Physical_Activity",
+      "type": "numerical",
+      "mean_abs_shap": 0.15436053502150465
+    },
+    {
+      "feature": "Internet_Access",
+      "type": "categorical",
+      "mean_abs_shap": 0.12446623812353078
+    },
+    {
+      "feature": "School_Type",
+      "type": "categorical",
+      "mean_abs_shap": 0.014812529663933923
+    },
+    {
+      "feature": "Sleep_Hours",
+      "type": "numerical",
+      "mean_abs_shap": 0.008733462632727097
+    },
+    {
+      "feature": "Gender",
+      "type": "categorical",
+      "mean_abs_shap": 0.007216503241908579
+    }
+  ],
+  "permutation_importance_top5": [
+    {
+      "feature": "Attendance",
+      "mae_increase": 2.2899875760252626
+    },
+    {
+      "feature": "Hours_Studied",
+      "mae_increase": 1.7732152288172691
+    },
+    {
+      "feature": "Previous_Scores",
+      "mae_increase": 0.543087296006223
+    },
+    {
+      "feature": "Parental_Involvement",
+      "mae_increase": 0.5383759708779493
+    },
+    {
+      "feature": "Access_to_Resources",
+      "mae_increase": 0.522379141552927
+    }
+  ],
+  "pdp_ice_features": [
+    "Attendance",
+    "Hours_Studied",
+    "Previous_Scores"
+  ],
+  "notes": [
+    "SHAP values are attributions relative to the background mean prediction; a different background sample changes the baseline and the attributions.",
+    "Attributions describe the model's behaviour, not causal effects on students.",
+    "One-hot SHAP values are summed per original feature using a mapping built from the fitted OneHotEncoder and verified against get_feature_names_out()."
+  ]
+}

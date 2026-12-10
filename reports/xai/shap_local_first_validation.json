@@ -1,0 +1,140 @@
+{
+  "model_name": "student_performance_regressor",
+  "model_version": "1",
+  "sample": "First row of data/processed/validation.csv",
+  "input": {
+    "Hours_Studied": 30,
+    "Attendance": 79,
+    "Sleep_Hours": 9,
+    "Previous_Scores": 60,
+    "Tutoring_Sessions": 1,
+    "Physical_Activity": 3,
+    "Parental_Involvement": "Medium",
+    "Access_to_Resources": "High",
+    "Extracurricular_Activities": "No",
+    "Motivation_Level": "Medium",
+    "Internet_Access": "Yes",
+    "Family_Income": "Low",
+    "Teacher_Quality": "Medium",
+    "School_Type": "Public",
+    "Peer_Influence": "Neutral",
+    "Learning_Disabilities": "No",
+    "Parental_Education_Level": "High School",
+    "Distance_from_Home": "Near",
+    "Gender": "Female"
+  },
+  "observed_score": 69.0,
+  "baseline_score": 67.22156577167459,
+  "predicted_score": 69.02486979834691,
+  "sum_of_contributions": 1.803304026672319,
+  "additivity": {
+    "check": "baseline_score + sum(contributions) == predicted_score",
+    "absolute_error": 0.0,
+    "tolerance": 1e-06,
+    "passed": true
+  },
+  "reference_parity": {
+    "reference_prediction": 69.02486979834691,
+    "reproduced_prediction": 69.02486979834691,
+    "absolute_difference": 0.0,
+    "tolerance": 1e-06,
+    "passed": true
+  },
+  "contributions": [
+    {
+      "feature": "Hours_Studied",
+      "value": 30,
+      "shap_value": 2.9845348701630137
+    },
+    {
+      "feature": "Access_to_Resources",
+      "value": "High",
+      "shap_value": 0.9664263282772375
+    },
+    {
+      "feature": "Previous_Scores",
+      "value": 60,
+      "shap_value": -0.6929171037295356
+    },
+    {
+      "feature": "Family_Income",
+      "value": "Low",
+      "shap_value": -0.3925841030107786
+    },
+    {
+      "feature": "Extracurricular_Activities",
+      "value": "No",
+      "shap_value": -0.3589313684084899
+    },
+    {
+      "feature": "Parental_Education_Level",
+      "value": "High School",
+      "shap_value": -0.3456226784627381
+    },
+    {
+      "feature": "Attendance",
+      "value": 79,
+      "shap_value": -0.3123238943010529
+    },
+    {
+      "feature": "Distance_from_Home",
+      "value": "Near",
+      "shap_value": 0.24880925890475236
+    },
+    {
+      "feature": "Tutoring_Sessions",
+      "value": 1,
+      "shap_value": -0.22811265042565126
+    },
+    {
+      "feature": "Teacher_Quality",
+      "value": "Medium",
+      "shap_value": -0.1157154750807388
+    },
+    {
+      "feature": "Learning_Disabilities",
+      "value": "No",
+      "shap_value": 0.09830413754637252
+    },
+    {
+      "feature": "Parental_Involvement",
+      "value": "Medium",
+      "shap_value": -0.09637564523634223
+    },
+    {
+      "feature": "Internet_Access",
+      "value": "Yes",
+      "shap_value": 0.07447866002614839
+    },
+    {
+      "feature": "Peer_Influence",
+      "value": "Neutral",
+      "shap_value": -0.07415548879245729
+    },
+    {
+      "feature": "Motivation_Level",
+      "value": "Medium",
+      "shap_value": 0.02628168717858254
+    },
+    {
+      "feature": "Physical_Activity",
+      "value": 3,
+      "shap_value": 0.018281549705501766
+    },
+    {
+      "feature": "Sleep_Hours",
+      "value": 9,
+      "shap_value": -0.01606832752186103
+    },
+    {
+      "feature": "School_Type",
+      "value": "Public",
+      "shap_value": 0.010153798348878598
+    },
+    {
+      "feature": "Gender",
+      "value": "Female",
+      "shap_value": 0.008840471491477701
+    }
+  ]
+}
