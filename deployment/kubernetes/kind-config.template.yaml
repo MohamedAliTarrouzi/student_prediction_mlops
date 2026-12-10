@@ -1,0 +1,12 @@
+# kind cluster with the exported champion package mounted into the node.
+# Generate kind-config.yaml with the absolute repository path (see README.md):
+#   (Get-Content kind-config.template.yaml) -replace '__REPO__', ((Resolve-Path ../..).Path -replace '\\','/') | Set-Content kind-config.yaml
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: scholarops
+nodes:
+  - role: control-plane
+    extraMounts:
+      - hostPath: __REPO__/deployment/model/champion_v1
+        containerPath: /scholarops/model/champion_v1
+        readOnly: true

@@ -1,0 +1,84 @@
+# Single replica: prediction history lives in one SQLite file on one volume.
+# Several replicas would each need shared storage; SQLite on a ReadWriteOnce
+# volume does not provide consistent shared history across pods.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: scholarops-history
+  namespace: scholarops
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 256Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scholarops-api
+  namespace: scholarops
+  labels: { app: scholarops-api }
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: scholarops-api }
+  template:
+    metadata:
+      labels: { app: scholarops-api }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: api
+          image: scholarops-api:local
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef: { name: scholarops-api-config }
+            - secretRef: { name: scholarops-api-secret }
+          volumeMounts:
+            - { name: history, mountPath: /data }
+            - { name: model, mountPath: /models/champion_v1, readOnly: true }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: "1", memory: 768Mi }
+          startupProbe:
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+      volumes:
+        - name: history
+          persistentVolumeClaim: { claimName: scholarops-history }
+        - name: model
+          hostPath:
+            path: /scholarops/model/champion_v1
+            type: Directory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: scholarops-api
+  namespace: scholarops
+spec:
+  selector: { app: scholarops-api }
+  ports:
+    - port: 8000
+      targetPort: 8000

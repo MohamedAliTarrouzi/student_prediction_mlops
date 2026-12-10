@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scholarops-web
+  namespace: scholarops
+  labels: { app: scholarops-web }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: scholarops-web }
+  template:
+    metadata:
+      labels: { app: scholarops-web }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+      containers:
+        - name: web
+          image: scholarops-web:local
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { cpu: 200m, memory: 128Mi }
+          readinessProbe:
+            httpGet: { path: /, port: 8080 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /, port: 8080 }
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: scholarops-web
+  namespace: scholarops
+spec:
+  selector: { app: scholarops-web }
+  ports:
+    - port: 8080
+      targetPort: 8080
