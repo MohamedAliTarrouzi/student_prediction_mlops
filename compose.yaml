@@ -1,0 +1,58 @@
+# ScholarOps containers: FastAPI backend + React frontend.
+#
+# Prerequisites on the host:
+#   * The approved champion has been exported from the existing registry
+#     (no retraining; checksums + parity verified):
+#       $env:MLFLOW_TRACKING_URI = "http://127.0.0.1:5000"; python -m scripts.export_champion
+#   * STUDENT_API_KEY is set (Compose reads it from the shell or the root .env file).
+#
+# Model source: by default the container loads the exported package mounted
+# read-only at /models/champion_v1. To load from the MLflow registry instead,
+# set STUDENT_MODEL_LOCAL_DIR to an empty value; the MLflow server must then
+# accept the Host header host.docker.internal (MLflow 3 rejects unknown hosts
+# unless started with --allowed-hosts).
+#
+#   docker compose up --build -d
+#   web UI  -> http://localhost:8088      API -> http://localhost:8000/docs
+#   (override host ports with WEB_HOST_PORT / API_HOST_PORT)
+name: scholarops
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: scholarops-api:local
+    environment:
+      STUDENT_API_KEY: ${STUDENT_API_KEY:?Set STUDENT_API_KEY in the shell or .env}
+      MLFLOW_TRACKING_URI: ${DOCKER_MLFLOW_TRACKING_URI:-http://host.docker.internal:5000}
+      STUDENT_MODEL_NAME: student_performance_regressor
+      STUDENT_MODEL_ALIAS: champion
+      STUDENT_DB_PATH: /data/students.db
+      STUDENT_MODEL_LOCAL_DIR: ${STUDENT_MODEL_LOCAL_DIR-/models/champion_v1}
+      STUDENT_RATE_LIMIT: ${STUDENT_RATE_LIMIT:-120}
+      STUDENT_CORS_ORIGINS: http://localhost:${WEB_HOST_PORT:-8088},http://127.0.0.1:${WEB_HOST_PORT:-8088}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-8000}:8000"
+    volumes:
+      - scholarops-history:/data
+      - ./deployment/model/champion_v1:/models/champion_v1:ro
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:${API_HOST_PORT:-8000}
+    image: scholarops-web:local
+    ports:
+      - "127.0.0.1:${WEB_HOST_PORT:-8088}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  scholarops-history:

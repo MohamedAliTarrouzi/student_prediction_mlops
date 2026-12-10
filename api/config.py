@@ -17,6 +17,9 @@ class Settings:
     api_key: str = field(repr=False)
     rate_limit: int
     cors_origins: tuple[str, ...]
+    # Optional: load an exported, checksummed copy of the registered model
+    # (scripts/export_champion.py) instead of the registry. Default: registry.
+    model_local_dir: Path | None = None
 
     @property
     def model_uri(self):
@@ -81,5 +84,10 @@ def load_settings():
         ),
         api_key=api_key,
         rate_limit=rate_limit,
-        cors_origins=cors_origins
+        cors_origins=cors_origins,
+        model_local_dir=(
+            Path(os.environ["STUDENT_MODEL_LOCAL_DIR"])
+            if os.getenv("STUDENT_MODEL_LOCAL_DIR", "").strip()
+            else None
+        )
     )

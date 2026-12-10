@@ -1,0 +1,13 @@
+# Pinned runtime for the FastAPI container. Versions match the environment
+# the champion was logged with (MLmodel requirements.txt): scikit-learn 1.9.1,
+# numpy 1.26.4, pandas 2.3.3, scipy 1.17.1, skops 0.16.0, mlflow 3.18.0.
+fastapi==0.165.0
+uvicorn==0.55.0
+pydantic==2.14.4
+python-dotenv==1.2.4
+mlflow-skinny==3.18.0
+scikit-learn==1.9.1
+numpy==1.26.4
+pandas==2.3.3
+scipy==1.17.1
+skops==0.16.0

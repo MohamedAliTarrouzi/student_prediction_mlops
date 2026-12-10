@@ -1,7 +1,10 @@
+import hashlib
+import json
 import logging
 import math
 
 from dataclasses import dataclass
+from pathlib import Path
 from time import perf_counter
 
 import mlflow
@@ -68,6 +71,16 @@ class ModelService:
         if self.is_ready:
             return
 
+        if self.settings.model_local_dir is not None:
+
+            model, version = self._load_exported(
+                Path(self.settings.model_local_dir)
+            )
+
+            self._activate(model, version)
+
+            return
+
         mlflow.set_tracking_uri(
             self.settings.tracking_uri
         )
@@ -101,6 +114,10 @@ class ModelService:
             versioned_uri
         )
 
+        self._activate(model, version)
+
+    def _activate(self, model, version: str) -> None:
+
         if not isinstance(model, Pipeline):
 
             raise TypeError(
@@ -125,6 +142,58 @@ class ModelService:
             self.model_version
         )
         
+    def _load_exported(self, directory: Path):
+
+        """Load an exported package after verifying identity and checksums."""
+
+        metadata_path = directory / "export_metadata.json"
+
+        if not metadata_path.is_file():
+
+            raise RuntimeError(
+                "Exported model metadata not found."
+            )
+
+        metadata = json.loads(
+            metadata_path.read_text(encoding="utf-8")
+        )
+
+        if metadata.get("model_name") != self.model_name:
+
+            raise RuntimeError(
+                "Exported model name does not match configuration."
+            )
+
+        checksums = metadata.get("files_sha256") or {}
+
+        if "model.skops" not in checksums and "model.pkl" not in checksums:
+
+            raise RuntimeError(
+                "Exported model metadata lists no model file."
+            )
+
+        for name, expected in checksums.items():
+
+            path = directory / name
+
+            if not path.is_file() or hashlib.sha256(
+                path.read_bytes()
+            ).hexdigest() != expected:
+
+                raise RuntimeError(
+                    "Exported model checksum verification failed."
+                )
+
+        logger.info(
+            "Loading exported model package: %s version %s",
+            self.model_name,
+            metadata["model_version"]
+        )
+
+        model = mlflow.sklearn.load_model(str(directory))
+
+        return model, str(metadata["model_version"])
+
     @staticmethod
     def _extract_categories(
         model: Pipeline
