@@ -94,3 +94,49 @@ export interface Connection {
   metadata: FeaturesResponse;
   model: ModelInfo;
 }
+
+// Offline explainability and fairness evidence (/v1/insights)
+
+export interface GroupMetrics {
+  count: number;
+  mae: number;
+  rmse: number;
+  mean_residual: number;
+  mean_predicted: number;
+  mean_observed: number;
+  large_errors_gt5: number;
+  mae_ci_low: number;
+  mae_ci_high: number;
+  small_group: boolean;
+}
+
+export interface InsightsResponse {
+  model_name: string;
+  model_version: string;
+  explainability: {
+    generated_at: string;
+    explainer: string;
+    data: { explained_split: string; explained_rows: number; background_split: string; background_rows: number; test_set_used: boolean };
+    baseline_score: number;
+    additivity: { max_absolute_error_all_rows: number; tolerance: number; passed: boolean };
+    global_importance: { feature: string; type: string; mean_abs_shap: number }[];
+    notes: string[];
+  };
+  local_example: {
+    sample: string;
+    observed_score: number;
+    baseline_score: number;
+    predicted_score: number;
+    additivity: { absolute_error: number; passed: boolean };
+    contributions: { feature: string; value: string | number; shap_value: number }[];
+  };
+  fairness: {
+    generated_at: string;
+    data: { split: string; rows: number };
+    overall: { mae: number; rmse: number };
+    small_group_threshold: number;
+    attributes: Record<string, { groups: Record<string, GroupMetrics>; small_groups: string[] }>;
+    caveats: string[];
+  };
+  final_test: { metrics: { mae: number; rmse: number; r2: number }; quality_gate: string; test_rows: number } | null;
+}

@@ -1,6 +1,6 @@
 import axios, { type AxiosRequestConfig } from "axios";
 import type {
-  StudentInput, PredictionResponse, HealthResponse, ModelInfo, FeaturesResponse, ClearHistoryResponse,
+  StudentInput, PredictionResponse, HealthResponse, ModelInfo, FeaturesResponse, ClearHistoryResponse, InsightsResponse,
 } from "../types";
 
 export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
@@ -87,6 +87,10 @@ export function clearHistory(apiKey: string, signal?: AbortSignal) {
   return request<ClearHistoryResponse>({
     method: "DELETE", url: "/v1/history", params: { confirm: true }, headers: authHeaders(apiKey), signal,
   });
+}
+
+export function getInsights(apiKey: string, signal?: AbortSignal) {
+  return request<InsightsResponse>({ url: "/v1/insights", headers: authHeaders(apiKey), signal });
 }
 
 export function errorMessage(error: unknown) {

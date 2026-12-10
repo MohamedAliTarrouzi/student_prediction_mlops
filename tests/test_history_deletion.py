@@ -365,3 +365,57 @@ def test_repository_rejects_invalid_id(repository, bad_id):
 
     with pytest.raises(ValueError):
         repository.delete_prediction(bad_id)
+
+
+# ------------------------------------------------------------ Insights API
+
+def test_insights_requires_key(client):
+
+    assert client.get("/v1/insights").status_code == 401
+
+
+def test_insights_returns_report_summaries(client, tmp_path, monkeypatch):
+
+    import json
+
+    from api import routes
+
+    (tmp_path / "xai").mkdir()
+    (tmp_path / "fairness").mkdir()
+
+    summary = {
+        "model_name": "student_performance_regressor", "model_version": "1",
+        "generated_at": "t", "explainer": "e", "data": {}, "baseline_score": 1.0,
+        "additivity": {"passed": True}, "global_importance": [], "notes": []
+    }
+    local = {
+        "sample": "s", "observed_score": 1.0, "baseline_score": 1.0,
+        "predicted_score": 1.0, "additivity": {"passed": True}, "contributions": []
+    }
+    fairness = {
+        "generated_at": "t", "data": {}, "overall": {}, "small_group_threshold": 50,
+        "attributes": {}, "caveats": []
+    }
+
+    (tmp_path / "xai" / "shap_summary.json").write_text(json.dumps(summary))
+    (tmp_path / "xai" / "shap_local_first_validation.json").write_text(json.dumps(local))
+    (tmp_path / "fairness" / "fairness_summary.json").write_text(json.dumps(fairness))
+
+    monkeypatch.setattr(routes, "REPORTS_DIR", tmp_path)
+
+    response = client.get("/v1/insights", headers=AUTH)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["model_version"] == "1"
+    assert body["explainability"]["additivity"]["passed"] is True
+    assert body["final_test"] is None
+
+
+def test_insights_missing_reports(client, tmp_path, monkeypatch):
+
+    from api import routes
+
+    monkeypatch.setattr(routes, "REPORTS_DIR", tmp_path)
+
+    assert client.get("/v1/insights", headers=AUTH).status_code == 404

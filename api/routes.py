@@ -1,3 +1,4 @@
+import json
 import logging
 
 from fastapi import (
@@ -21,6 +22,7 @@ from api.model_service import (
     InvalidCategoryError
 )
 
+from api.config import PROJECT_ROOT
 from api.security import require_api_key
 
 from src.preprocessing import (
@@ -317,3 +319,91 @@ def clear_history(
     return ClearHistoryResponse(
         deleted_count=deleted_count
     )
+
+
+REPORTS_DIR = PROJECT_ROOT / "reports"
+
+
+def _read_report(relative: str):
+
+    path = REPORTS_DIR / relative
+
+    if not path.is_file():
+        return None
+
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+@router.get(
+    "/insights",
+    summary="Offline explainability and fairness evidence",
+    description=(
+        "Read-only summaries generated offline by scripts/explain_model.py "
+        "and scripts/audit_fairness.py on the validation split. They "
+        "describe the registered model, not individual live predictions."
+    ),
+    responses={404: {"description": "Reports have not been generated."}}
+)
+def insights():
+
+    try:
+
+        explanation = _read_report("xai/shap_summary.json")
+        local = _read_report("xai/shap_local_first_validation.json")
+        fairness = _read_report("fairness/fairness_summary.json")
+        final_test = _read_report("final_test_metrics.json")
+
+    except (OSError, ValueError) as exc:
+
+        logger.error(
+            "Insight report loading failed: error_type=%s",
+            type(exc).__name__
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Insight reports unavailable."
+        ) from exc
+
+    if explanation is None or local is None or fairness is None:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Insight reports have not been generated."
+        )
+
+    return {
+        "model_name": explanation["model_name"],
+        "model_version": explanation["model_version"],
+        "explainability": {
+            "generated_at": explanation["generated_at"],
+            "explainer": explanation["explainer"],
+            "data": explanation["data"],
+            "baseline_score": explanation["baseline_score"],
+            "additivity": explanation["additivity"],
+            "global_importance": explanation["global_importance"],
+            "notes": explanation["notes"]
+        },
+        "local_example": {
+            "sample": local["sample"],
+            "observed_score": local["observed_score"],
+            "baseline_score": local["baseline_score"],
+            "predicted_score": local["predicted_score"],
+            "additivity": local["additivity"],
+            "contributions": local["contributions"]
+        },
+        "fairness": {
+            "generated_at": fairness["generated_at"],
+            "data": fairness["data"],
+            "overall": fairness["overall"],
+            "small_group_threshold": fairness["small_group_threshold"],
+            "attributes": fairness["attributes"],
+            "caveats": fairness["caveats"]
+        },
+        "final_test": None if final_test is None else {
+            "metrics": final_test["metrics"],
+            "quality_gate": final_test["quality_gate"],
+            "test_rows": final_test["test_rows"]
+        }
+    }

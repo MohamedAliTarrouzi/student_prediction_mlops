@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Activity, Boxes, GraduationCap, History as HistoryIcon, LayoutDashboard, LogOut, Menu, X, Zap } from "lucide-react";
+import { Activity, Boxes, Scale, GraduationCap, History as HistoryIcon, LayoutDashboard, LogOut, Menu, X, Zap } from "lucide-react";
 import ConnectionScreen from "./pages/ConnectionScreen";
 import Dashboard from "./pages/Dashboard";
 import History from "./pages/History";
 import ModelDetails from "./pages/ModelDetails";
+import Insights from "./pages/Insights";
 import PredictionForm from "./components/PredictionForm";
 import { errorMessage, getHealth } from "./services/api";
 import type { Connection } from "./types";
@@ -13,9 +14,10 @@ const routes = {
   prediction: { title: "New prediction", icon: Zap, hash: "#/prediction" },
   history: { title: "Prediction history", icon: HistoryIcon, hash: "#/history" },
   model: { title: "Model details", icon: Boxes, hash: "#/model" },
+  insights: { title: "Responsible AI", icon: Scale, hash: "#/insights" },
 };
 type Route = keyof typeof routes;
-const routeNames: Route[] = ["overview", "prediction", "history", "model"];
+const routeNames: Route[] = ["overview", "prediction", "history", "model", "insights"];
 
 function currentRoute(): Route {
   return routeNames.find((route) => routes[route].hash === window.location.hash) ?? "overview";
@@ -132,6 +134,7 @@ function Workspace({ connection, onDisconnect }: { connection: Connection; onDis
             ? { ...previous, clearedThrough: Math.max(previous.clearedThrough, latestSaved) }
             : { ...previous, ids: new Set(previous.ids).add(removed) })} />}
           {route === "model" && <ModelDetails model={connection.model} />}
+          {route === "insights" && <Insights apiKey={connection.apiKey} />}
         </main>
       </div>
     </div>

@@ -42,7 +42,7 @@ export default function ModelDetails({ model }: { model: ModelInfo }) {
               </li>
             ))}
           </ol>
-          <p className="mt-5 border-t border-line pt-4 text-sm text-muted-foreground">A React Native client is planned for the same REST API.</p>
+          <p className="mt-5 border-t border-line pt-4 text-sm text-muted-foreground">A React Native (Expo) mobile client in mobile/ uses the same REST API. Explainability and fairness evidence is on the Responsible AI page.</p>
         </section>
       </div>
     </>

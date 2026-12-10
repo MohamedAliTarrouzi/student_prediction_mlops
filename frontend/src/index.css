@@ -22,6 +22,10 @@
   --animate-pulse-row: pulse-row 2s ease-in-out infinite;
   --animate-spin-request: spin-request .8s linear infinite;
 
+  /* Signed-contribution pair, validated for the dark card surface */
+  --color-raise: #3c9fd8;
+  --color-lower: #d98a00;
+
   /* Okabe–Ito */
   --color-oi-black: #000000;
   --color-oi-orange: #e69f00;
@@ -98,6 +102,9 @@
   .notice-warning { @apply rounded-lg border border-warning/45 bg-warning/10 p-3 text-sm text-warning; }
   .dialog-backdrop { @apply fixed inset-0 z-40 grid place-items-center bg-background/80 p-4 backdrop-blur-sm; }
   .dialog { @apply w-full max-w-md rounded-panel border border-destructive/40 bg-card p-5 shadow-panel sm:p-6; }
+  .bar-row { @apply grid grid-cols-[minmax(8rem,11rem)_minmax(0,1fr)_4.5rem] items-center gap-3 py-1.5 text-sm; }
+  .bar-track { @apply relative h-3 rounded-sm bg-surface/60; }
+  .bar-fill { @apply absolute inset-y-0 rounded-sm; }
   .history-toolbar { @apply flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5; }
   .btn-primary { @apply bg-primary text-primary-foreground hover:bg-primary/85; }
   .btn-secondary { @apply border border-border/75 bg-secondary text-foreground hover:bg-surface; }
