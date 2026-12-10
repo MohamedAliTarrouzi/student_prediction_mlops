@@ -45,3 +45,9 @@ database/students.db
 database/students.db-*
 # Exported champion package for containers (model binaries are never committed)
 deployment/model/
+
+# Isolated tool environments
+.venv-*/
+
+# Local monitoring logs
+reports/monitoring/
