@@ -1,0 +1,306 @@
+{
+  "generated_at": "2026-12-10T00:00:52.090480+00:00",
+  "model_name": "student_performance_regressor",
+  "model_version": "1",
+  "fairlearn_version": "0.15.0",
+  "data": {
+    "split": "validation",
+    "rows": 661,
+    "test_set_used": false
+  },
+  "reference_parity": {
+    "reference_prediction": 69.02486979834691,
+    "reproduced_prediction": 69.02486979834691,
+    "absolute_difference": 0.0,
+    "tolerance": 1e-06,
+    "passed": true
+  },
+  "residual_definition": "observed - predicted (positive = under-prediction)",
+  "small_group_threshold": 50,
+  "bootstrap_samples": 1000,
+  "overall": {
+    "count": 661,
+    "mae": 0.5186528267356396,
+    "rmse": 2.1946090053814813,
+    "mean_residual": -0.030386218964658276,
+    "mean_predicted": 67.43885823106753,
+    "mean_observed": 67.40847201210288,
+    "large_errors_gt5": 5
+  },
+  "attributes": {
+    "Gender": {
+      "groups": {
+        "Female": {
+          "count": 263,
+          "mae": 0.7223413197638153,
+          "rmse": 3.310280703176442,
+          "mean_residual": 0.21298210061297124,
+          "mean_predicted": 67.69956542790412,
+          "mean_observed": 67.91254752851711,
+          "large_errors_gt5": 4,
+          "mae_ci_low": 0.4033470977527572,
+          "mae_ci_high": 1.1472265237138042,
+          "small_group": false
+        },
+        "Male": {
+          "count": 398,
+          "mae": 0.384054651694408,
+          "rmse": 0.8705641329063929,
+          "mean_residual": -0.1912049829066597,
+          "mean_predicted": 67.26658186732877,
+          "mean_observed": 67.07537688442211,
+          "large_errors_gt5": 1,
+          "mae_ci_low": 0.32779007667062116,
+          "mae_ci_high": 0.46762731758185616,
+          "small_group": false
+        }
+      },
+      "max_between_group_difference": {
+        "mae": 0.3382866680694073,
+        "rmse": 2.439716570270049,
+        "mean_residual": 0.40418708351963095
+      },
+      "small_groups": []
+    },
+    "Family_Income": {
+      "groups": {
+        "High": {
+          "count": 135,
+          "mae": 0.8350775414896643,
+          "rmse": 3.437845869606816,
+          "mean_residual": 0.08109208241360656,
+          "mean_predicted": 68.02261162129008,
+          "mean_observed": 68.1037037037037,
+          "large_errors_gt5": 2,
+          "mae_ci_low": 0.40133359710078226,
+          "mae_ci_high": 1.4665329356357202,
+          "small_group": false
+        },
+        "Low": {
+          "count": 264,
+          "mae": 0.44608865701554484,
+          "rmse": 1.7355160176876245,
+          "mean_residual": -0.046323795811404556,
+          "mean_predicted": 67.14102076550837,
+          "mean_observed": 67.09469696969697,
+          "large_errors_gt5": 2,
+          "mae_ci_low": 0.29287707432295795,
+          "mae_ci_high": 0.7049574149946899,
+          "small_group": false
+        },
+        "Medium": {
+          "count": 262,
+          "mae": 0.4287276523627835,
+          "rmse": 1.7396059787589733,
+          "mean_residual": -0.07176809071475268,
+          "mean_predicted": 67.43818030445522,
+          "mean_observed": 67.36641221374046,
+          "large_errors_gt5": 1,
+          "mae_ci_low": 0.3039691604890644,
+          "mae_ci_high": 0.7232436082648995,
+          "small_group": false
+        }
+      },
+      "max_between_group_difference": {
+        "mae": 0.4063498891268808,
+        "rmse": 1.7023298519191916,
+        "mean_residual": 0.15286017312835926
+      },
+      "small_groups": []
+    },
+    "Learning_Disabilities": {
+      "groups": {
+        "No": {
+          "count": 592,
+          "mae": 0.533676355923313,
+          "rmse": 2.313187094084911,
+          "mean_residual": 0.005735002471069533,
+          "mean_predicted": 67.57872445698838,
+          "mean_observed": 67.58445945945945,
+          "large_errors_gt5": 5,
+          "mae_ci_low": 0.37250974237724305,
+          "mae_ci_high": 0.7295591103266349,
+          "small_group": false
+        },
+        "Yes": {
+          "count": 69,
+          "mae": 0.38975530095154437,
+          "rmse": 0.47982482749886085,
+          "mean_residual": -0.3402958289639461,
+          "mean_predicted": 66.23884655360163,
+          "mean_observed": 65.89855072463769,
+          "large_errors_gt5": 0,
+          "mae_ci_low": 0.3234237211043861,
+          "mae_ci_high": 0.4614390960190708,
+          "small_group": false
+        }
+      },
+      "max_between_group_difference": {
+        "mae": 0.1439210549717686,
+        "rmse": 1.8333622665860503,
+        "mean_residual": 0.3460308314350156
+      },
+      "small_groups": []
+    },
+    "School_Type": {
+      "groups": {
+        "Private": {
+          "count": 206,
+          "mae": 0.4606208553471266,
+          "rmse": 1.951779793331056,
+          "mean_residual": -0.04697547617395211,
+          "mean_predicted": 67.49357741792153,
+          "mean_observed": 67.44660194174757,
+          "large_errors_gt5": 1,
+          "mae_ci_low": 0.3043355106966824,
+          "mae_ci_high": 0.7408486116751973,
+          "small_group": false
+        },
+        "Public": {
+          "count": 455,
+          "mae": 0.5449266423532961,
+          "rmse": 2.296119279015089,
+          "mean_residual": -0.022875478338032936,
+          "mean_predicted": 67.41408426954682,
+          "mean_observed": 67.3912087912088,
+          "large_errors_gt5": 4,
+          "mae_ci_low": 0.3717543576030438,
+          "mae_ci_high": 0.7701374674726488,
+          "small_group": false
+        }
+      },
+      "max_between_group_difference": {
+        "mae": 0.08430578700616953,
+        "rmse": 0.34433948568403294,
+        "mean_residual": 0.024099997835919176
+      },
+      "small_groups": []
+    },
+    "Parental_Education_Level": {
+      "groups": {
+        "College": {
+          "count": 199,
+          "mae": 0.41144361664550905,
+          "rmse": 1.1491752690902992,
+          "mean_residual": -0.11712077650873386,
+          "mean_predicted": 67.4337036910816,
+          "mean_observed": 67.31658291457286,
+          "large_errors_gt5": 1,
+          "mae_ci_low": 0.3137404727273768,
+          "mae_ci_high": 0.584155144445403,
+          "small_group": false
+        },
+        "High School": {
+          "count": 324,
+          "mae": 0.5819618126982168,
+          "rmse": 2.5240892971289517,
+          "mean_residual": -0.014155429641837643,
+          "mean_predicted": 67.10983444198752,
+          "mean_observed": 67.09567901234568,
+          "large_errors_gt5": 3,
+          "mae_ci_low": 0.34837031376658956,
+          "mae_ci_high": 0.8485112908431088,
+          "small_group": false
+        },
+        "Postgraduate": {
+          "count": 130,
+          "mae": 0.5329788803916226,
+          "rmse": 2.5642789569544515,
+          "mean_residual": 0.06401077750668246,
+          "mean_predicted": 68.31291229941641,
+          "mean_observed": 68.37692307692308,
+          "large_errors_gt5": 1,
+          "mae_ci_low": 0.28511220548656624,
+          "mae_ci_high": 1.0025183161485895,
+          "small_group": false
+        },
+        "Unknown": {
+          "count": 8,
+          "mae": 0.3886696243335379,
+          "rmse": 0.4675407866005977,
+          "mean_residual": -0.06416226028930083,
+          "mean_predicted": 66.68916226028931,
+          "mean_observed": 66.625,
+          "large_errors_gt5": 0,
+          "mae_ci_low": 0.2164703557934458,
+          "mae_ci_high": 0.5690566777549377,
+          "small_group": true
+        }
+      },
+      "max_between_group_difference": {
+        "mae": 0.19329218836467887,
+        "rmse": 2.096738170353854,
+        "mean_residual": 0.1811315540154163
+      },
+      "small_groups": [
+        "Unknown"
+      ]
+    },
+    "Distance_from_Home": {
+      "groups": {
+        "Far": {
+          "count": 71,
+          "mae": 0.6376944133224007,
+          "rmse": 1.8743879096297829,
+          "mean_residual": -0.13404243850409434,
+          "mean_predicted": 66.54249314272946,
+          "mean_observed": 66.40845070422536,
+          "large_errors_gt5": 1,
+          "mae_ci_low": 0.38241179642856676,
+          "mae_ci_high": 1.2079422511701299,
+          "small_group": false
+        },
+        "Moderate": {
+          "count": 197,
+          "mae": 0.571646463980197,
+          "rmse": 2.5511530732678827,
+          "mean_residual": 0.09800680254686274,
+          "mean_predicted": 67.28777999948358,
+          "mean_observed": 67.38578680203045,
+          "large_errors_gt5": 2,
+          "mae_ci_low": 0.3072678724203257,
+          "mae_ci_high": 0.9476296521402493,
+          "small_group": false
+        },
+        "Near": {
+          "count": 388,
+          "mae": 0.47340896438300734,
+          "rmse": 2.063188233105207,
+          "mean_residual": -0.07742723173321311,
+          "mean_predicted": 67.68567465441363,
+          "mean_observed": 67.6082474226804,
+          "large_errors_gt5": 2,
+          "mae_ci_low": 0.31862237305978724,
+          "mae_ci_high": 0.6973397610826463,
+          "small_group": false
+        },
+        "Unknown": {
+          "count": 5,
+          "mae": 0.2512367083323369,
+          "rmse": 0.27019575575856336,
+          "mean_residual": 0.03322964178126142,
+          "mean_predicted": 66.96677035821874,
+          "mean_observed": 67.0,
+          "large_errors_gt5": 0,
+          "mae_ci_low": 0.1634127883254166,
+          "mae_ci_high": 0.3513198909057621,
+          "small_group": true
+        }
+      },
+      "max_between_group_difference": {
+        "mae": 0.3864577049900638,
+        "rmse": 2.280957317509319,
+        "mean_residual": 0.2320492410509571
+      },
+      "small_groups": [
+        "Unknown"
+      ]
+    }
+  },
+  "caveats": [
+    "Similar group error metrics do not establish that the model is fair.",
+    "Groups with fewer than 50 validation rows give unstable estimates.",
+    "The dataset's provenance and the meaning of its categories are not documented well enough to support conclusions about real populations.",
+    "Classification fairness metrics (e.g. demographic parity of a decision) are not applicable to this regression output and were not computed."
+  ]
+}
