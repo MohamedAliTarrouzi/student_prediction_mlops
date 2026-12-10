@@ -1,0 +1,299 @@
+[
+  {
+    "id": "a1f0c0de00000001",
+    "type": "tab",
+    "label": "ScholarOps API monitor",
+    "disabled": false,
+    "info": "Low-code monitoring of the ScholarOps FastAPI service.\n\nConfiguration comes from environment variables set before starting Node-RED:\n- SCHOLAROPS_API_URL (default http://127.0.0.1:8000)\n- STUDENT_API_KEY (only for the optional metadata check; never stored in this flow)\n\nGET /scholarops/status on the Node-RED port returns the latest results.\n\nThe HTTP request node forwards connection errors (msg.statusCode holds the error code), so no catch node is needed."
+  },
+  {
+    "id": "a1f0c0de00000010",
+    "type": "inject",
+    "z": "a1f0c0de00000001",
+    "name": "Every 30 s (and on deploy)",
+    "props": [],
+    "repeat": "30",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "2",
+    "topic": "",
+    "x": 170,
+    "y": 100,
+    "wires": [
+      [
+        "a1f0c0de00000011"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0c0de00000011",
+    "type": "function",
+    "z": "a1f0c0de00000001",
+    "name": "Build GET /health",
+    "func": "const base = (env.get('SCHOLAROPS_API_URL') || 'http://127.0.0.1:8000').replace(/\\/+$/, '');\nmsg.url = base + '/health';\nmsg.method = 'GET';\nmsg.requestTimeout = 5000;\nmsg.checkedAt = new Date().toISOString();\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 100,
+    "wires": [
+      [
+        "a1f0c0de00000012"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0c0de00000012",
+    "type": "http request",
+    "z": "a1f0c0de00000001",
+    "name": "GET /health",
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 600,
+    "y": 100,
+    "wires": [
+      [
+        "a1f0c0de00000013"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0c0de00000013",
+    "type": "function",
+    "z": "a1f0c0de00000001",
+    "name": "Evaluate readiness",
+    "func": "const body = (msg.payload && typeof msg.payload === 'object') ? msg.payload : {};\nconst ready = msg.statusCode === 200 && body.model_ready === true;\nconst result = {\n  checkedAt: msg.checkedAt || new Date().toISOString(),\n  url: msg.url,\n  ready,\n  httpStatus: (typeof msg.statusCode === 'number') ? msg.statusCode : null,\n  model: ready ? `${body.model_name} v${body.model_version}` : null,\n  error: ready ? null : (typeof msg.statusCode === 'number' ? `unexpected response (HTTP ${msg.statusCode})` : `connection error (${msg.statusCode || 'no response'})`)\n};\nflow.set('lastHealth', result);\nconst failures = ready ? 0 : (flow.get('consecutiveFailures') || 0) + 1;\nflow.set('consecutiveFailures', failures);\nnode.status(ready\n  ? { fill: 'green', shape: 'dot', text: `ready: ${result.model}` }\n  : { fill: 'red', shape: 'ring', text: `UNAVAILABLE (${failures}x)` });\nmsg.payload = result;\nreturn ready ? [msg, null] : [null, msg];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 810,
+    "y": 100,
+    "wires": [
+      [
+        "a1f0c0de00000014"
+      ],
+      [
+        "a1f0c0de00000015"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0c0de00000014",
+    "type": "debug",
+    "z": "a1f0c0de00000001",
+    "name": "Health OK",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1030,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "a1f0c0de00000015",
+    "type": "function",
+    "z": "a1f0c0de00000001",
+    "name": "Raise alert",
+    "func": "node.warn(`ScholarOps API unavailable: ${msg.payload.error} (${msg.payload.url})`);\nmsg.topic = 'ALERT: ScholarOps API unavailable';\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1030,
+    "y": 130,
+    "wires": [
+      [
+        "a1f0c0de00000016"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0c0de00000016",
+    "type": "debug",
+    "z": "a1f0c0de00000001",
+    "name": "ALERT",
+    "active": true,
+    "tosidebar": true,
+    "console": true,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "topic",
+    "statusType": "msg",
+    "x": 1210,
+    "y": 130,
+    "wires": []
+  },
+  {
+    "id": "a1f0c0de00000020",
+    "type": "inject",
+    "z": "a1f0c0de00000001",
+    "name": "Check model metadata (manual)",
+    "props": [],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "4",
+    "topic": "",
+    "x": 180,
+    "y": 260,
+    "wires": [
+      [
+        "a1f0c0de00000021"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0c0de00000021",
+    "type": "function",
+    "z": "a1f0c0de00000001",
+    "name": "Build GET /v1/model-info",
+    "func": "const key = env.get('STUDENT_API_KEY');\nif (!key) {\n  node.status({ fill: 'yellow', shape: 'ring', text: 'STUDENT_API_KEY not set' });\n  flow.set('lastModel', { checkedAt: new Date().toISOString(), skipped: 'STUDENT_API_KEY not set' });\n  return null;\n}\nconst base = (env.get('SCHOLAROPS_API_URL') || 'http://127.0.0.1:8000').replace(/\\/+$/, '');\nmsg.url = base + '/v1/model-info';\nmsg.method = 'GET';\nmsg.headers = { 'X-API-Key': key };\nmsg.requestTimeout = 5000;\nnode.status({});\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 260,
+    "wires": [
+      [
+        "a1f0c0de00000022"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0c0de00000022",
+    "type": "http request",
+    "z": "a1f0c0de00000001",
+    "name": "GET /v1/model-info",
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 670,
+    "y": 260,
+    "wires": [
+      [
+        "a1f0c0de00000023"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0c0de00000023",
+    "type": "function",
+    "z": "a1f0c0de00000001",
+    "name": "Verify champion v1",
+    "func": "// Never log request headers: they contain the API key.\ndelete msg.headers;\nconst body = (msg.payload && typeof msg.payload === 'object') ? msg.payload : {};\nconst ok = msg.statusCode === 200 && body.model_name === 'student_performance_regressor' && String(body.model_version) === '1';\nconst result = {\n  checkedAt: new Date().toISOString(),\n  httpStatus: msg.statusCode,\n  championVerified: ok,\n  model: body.model_name ? `${body.model_name} v${body.model_version} (${body.model_alias}, ${body.algorithm})` : null\n};\nflow.set('lastModel', result);\nnode.status(ok ? { fill: 'green', shape: 'dot', text: 'champion v1 verified' } : { fill: 'red', shape: 'ring', text: `check failed (HTTP ${msg.statusCode})` });\nmsg.payload = result;\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 890,
+    "y": 260,
+    "wires": [
+      [
+        "a1f0c0de00000024"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0c0de00000024",
+    "type": "debug",
+    "z": "a1f0c0de00000001",
+    "name": "Model metadata",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1100,
+    "y": 260,
+    "wires": []
+  },
+  {
+    "id": "a1f0c0de00000030",
+    "type": "http in",
+    "z": "a1f0c0de00000001",
+    "name": "",
+    "url": "/scholarops/status",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 190,
+    "y": 380,
+    "wires": [
+      [
+        "a1f0c0de00000031"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0c0de00000031",
+    "type": "function",
+    "z": "a1f0c0de00000001",
+    "name": "Latest results",
+    "func": "msg.payload = {\n  health: flow.get('lastHealth') || null,\n  consecutiveFailures: flow.get('consecutiveFailures') || 0,\n  model: flow.get('lastModel') || null\n};\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 380,
+    "wires": [
+      [
+        "a1f0c0de00000032"
+      ]
+    ]
+  },
+  {
+    "id": "a1f0c0de00000032",
+    "type": "http response",
+    "z": "a1f0c0de00000001",
+    "name": "JSON",
+    "statusCode": "200",
+    "headers": {
+      "content-type": "application/json"
+    },
+    "x": 610,
+    "y": 380,
+    "wires": []
+  }
+]
